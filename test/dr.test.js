@@ -30,7 +30,7 @@ test('challenge needs counter evidence and valid outcome', () => {
   assert.match(checkChallenge('C1 | claim | critic | E1 | holds', ev).join(), /at least 1 opposing/);
 });
 
-import { estimateSlots, recommend, effective, limitsText, probe } from '../lib/limits.js';
+import { estimateSlots, recommend, effective, limitsText, probe, syncSkill } from '../lib/limits.js';
 
 test('estimateSlots: parallel vs queued vs in between', () => {
   assert.equal(estimateSlots(1000, 1100), 4); // 4 at once ~ as fast as 1
@@ -128,4 +128,22 @@ test('probe: one cold round does not decide (median of 3)', async () => {
   const r = await probe(run, 4, () => clock);
   clearInterval(pump);
   assert.equal(r.slots, 1);
+});
+
+import { readdirSync, readFileSync as rf } from 'node:fs';
+test('syncSkill installs, updates on a new version, keeps user edits, backs up foreign files', () => {
+  const root = mkdtempSync(j(tmpdir(), 'sk-')); const src = j(root, 'SKILL.md'); const skills = j(root, 'skills');
+  wf(src, 'v1');
+  assert.equal(syncSkill(src, skills, '1.0.0'), 'installed');
+  assert.equal(syncSkill(src, skills, '1.0.0'), 'current');
+  wf(j(skills, 'deep-research', 'SKILL.md'), 'my edit');
+  assert.equal(syncSkill(src, skills, '1.0.0'), 'kept');
+  assert.equal(rf(j(skills, 'deep-research', 'SKILL.md'), 'utf8'), 'my edit');
+  wf(src, 'v2');
+  assert.equal(syncSkill(src, skills, '1.1.0'), 'updated');
+  assert.equal(rf(j(skills, 'deep-research', 'SKILL.md'), 'utf8'), 'v2');
+  assert.ok(readdirSync(j(skills, 'deep-research')).some((f) => f.includes('.bak-')));
+  const other = mkdtempSync(j(tmpdir(), 'sk-')); mk(j(other, 'deep-research'), { recursive: true }); wf(j(other, 'deep-research', 'SKILL.md'), 'someone elses old skill');
+  assert.equal(syncSkill(src, other, '1.1.0'), 'updated'); // no marker: backed up, not lost
+  assert.ok(readdirSync(j(other, 'deep-research')).some((f) => f.includes('.bak-')));
 });

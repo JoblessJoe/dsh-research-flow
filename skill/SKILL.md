@@ -6,7 +6,7 @@ description: "Research tasks: find the best plugin, tool or library for X, compa
 # Deep Research — phased protocol
 
 Follow the phases IN ORDER. State lives in files, not in your head: re-read `plan.md` at the start of every phase.
-Workdir: `research/<slug>/` (slug = short kebab-case topic). Helper: `npx -y dsh-deep-research` — below written as `dr` (run it from your project dir). If `dr` is unavailable, create the files by hand using the formats below.
+Workdir: `research/<slug>/` (slug = short kebab-case topic). Helper: `npx -y dsh-research-flow` — below written as `dr` (run it from your project dir). If `dr` is unavailable, create the files by hand using the formats below.
 
 ## Phase 0 — Scope (always)
 1. Task type (exactly one): **selection** (best X for Y, A vs B) · **improvement** (how to improve this project re Z) · **general**.

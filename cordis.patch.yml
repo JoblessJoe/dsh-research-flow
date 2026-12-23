@@ -1,4 +1,4 @@
-# dsh-deep-research bundle mount (new plugin -> `insert:`). Settings: Plugins -> dsh-deep-research.
+# dsh-research-flow bundle mount (new plugin -> `insert:`). Settings: Plugins -> dsh-research-flow.
 - insert:
-    - id: dsh-deep-research
-      name: 'dsh-deep-research'
+    - id: dsh-research-flow
+      name: 'dsh-research-flow'

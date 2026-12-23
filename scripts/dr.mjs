@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// dsh-deep-research CLI, the helper of the deep-research skill:
+// dsh-research-flow CLI, the helper of the deep-research skill:
 //   install [--searxng URL] | doctor | engines | search <q> [--engines a,b] | fetch <url> | find <keywords> | init <slug> | check <slug> <plan|evidence|challenge|report> [--live]
 import { mkdirSync, existsSync, readFileSync, writeFileSync, copyFileSync, renameSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
@@ -179,11 +179,11 @@ export function htmlToText(html) {
 
 async function search(args) {
   const url = searxUrl();
-  if (!url) { console.log('no SearXNG address. Set SEARXNG_URL, or run: dsh-deep-research install --searxng http://host:port'); return 1; }
+  if (!url) { console.log('no SearXNG address. Set SEARXNG_URL, or run: dsh-research-flow install --searxng http://host:port'); return 1; }
   const eng = args.indexOf('--engines');
   const engines = eng >= 0 ? args.splice(eng, 2)[1] : '';
   const q = args.join(' ').trim();
-  if (!q) { console.log('usage: dsh-deep-research search <query> [--engines arxiv,pubmed]'); return 2; }
+  if (!q) { console.log('usage: dsh-research-flow search <query> [--engines arxiv,pubmed]'); return 2; }
   const lang = process.env.SEARXNG_LANG || readConf().language || 'en'; // bing etc. otherwise localise to the server's country
   const u = `${url}/search?format=json&language=${encodeURIComponent(lang)}&q=${encodeURIComponent(q)}${engines ? `&engines=${encodeURIComponent(engines)}` : ''}`;
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -205,7 +205,7 @@ export const summarize = (rows) => ({ working: rows.filter((r) => r.n > 0).map((
 /** Test each engine on the user's SearXNG and remember which ones work. */
 async function doctor() {
   const url = searxUrl();
-  if (!url) { console.log('no SearXNG address. Set SEARXNG_URL, or run: dsh-deep-research install --searxng http://host:port'); return 1; }
+  if (!url) { console.log('no SearXNG address. Set SEARXNG_URL, or run: dsh-research-flow install --searxng http://host:port'); return 1; }
   const rows = [];
   for (const engine of ENGINES) {
     let n = 0;
@@ -233,10 +233,10 @@ async function fetchPage(args) {
   const url = args.find((a) => /^https?:\/\//.test(a));
   const mi = args.indexOf('--max');
   const max = mi >= 0 ? Number(args[mi + 1]) || 6000 : 6000;
-  if (!url) { console.log('usage: dsh-deep-research fetch <url> [--max 6000]'); return 2; }
+  if (!url) { console.log('usage: dsh-research-flow fetch <url> [--max 6000]'); return 2; }
   if (isPrivateHost(url)) { console.log('refused: private or local address'); return 1; }
   try {
-    const r = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(25000), headers: { 'user-agent': 'Mozilla/5.0 (compatible; dsh-deep-research)' } });
+    const r = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(25000), headers: { 'user-agent': 'Mozilla/5.0 (compatible; dsh-research-flow)' } });
     if (r.status >= 400) { console.log(`HTTP ${r.status}`); return 1; }
     const type = r.headers.get('content-type') || '';
     if (type && !/text|html|json|xml/i.test(type)) { console.log(`not a text page (${type.split(';')[0]}); for arXiv use the /abs/ page instead of the PDF`); return 1; }
@@ -277,7 +277,7 @@ async function main([cmd, slug, phase, ...flags]) {
     console.log(hits.length ? hits.map((h) => `${h.slug} | ${h.done ? 'report' : 'unfinished'} | ${h.ageDays}d old | ${h.hits} matching words | ${h.question}`).join('\n') : 'none');
     return 0;
   }
-  if (!cmd || !slug) { console.log('usage: dsh-deep-research install [--searxng URL] | doctor | engines | search <query> [--engines a,b] | fetch <url> | find <keywords> | init <slug> | dr check <slug> <plan|evidence|challenge|report> [--live]'); return 2; }
+  if (!cmd || !slug) { console.log('usage: dsh-research-flow install [--searxng URL] | doctor | engines | search <query> [--engines a,b] | fetch <url> | find <keywords> | init <slug> | dr check <slug> <plan|evidence|challenge|report> [--live]'); return 2; }
   const dir = cmd === 'init' ? join('research', slug) : join(researchRoot(), slug);
   if (cmd === 'init') {
     mkdirSync(dir, { recursive: true });

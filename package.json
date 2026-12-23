@@ -1,5 +1,5 @@
 {
-  "name": "dsh-deep-research",
+  "name": "dsh-research-flow",
   "version": "0.1.3",
   "description": "DSH plugin + skill: phased deep-research protocol with an adversarial challenge step, a citation checker, and auto-detected subagent limits for your hardware",
   "keywords": [
@@ -17,7 +17,7 @@
   "type": "module",
   "license": "MIT",
   "bin": {
-    "dsh-deep-research": "scripts/dr.mjs"
+    "dsh-research-flow": "scripts/dr.mjs"
   },
   "scripts": {
     "test": "node --test test/*.test.js"
@@ -33,13 +33,13 @@
     "node": ">=22"
   },
   "author": "JoblessJoe",
-  "homepage": "https://github.com/JoblessJoe/dsh-deep-research#readme",
+  "homepage": "https://github.com/JoblessJoe/dsh-research-flow#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/JoblessJoe/dsh-deep-research.git"
+    "url": "git+https://github.com/JoblessJoe/dsh-research-flow.git"
   },
   "bugs": {
-    "url": "https://github.com/JoblessJoe/dsh-deep-research/issues"
+    "url": "https://github.com/JoblessJoe/dsh-research-flow/issues"
   },
   "main": "lib/index.js",
   "exports": {

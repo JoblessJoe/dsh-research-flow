@@ -1,15 +1,16 @@
-# dsh-deep-research
+# dsh-research-flow
 
 A phased **deep-research skill** for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (dsh) agents, plus a tiny checker that rejects reports whose citations aren't backed by real, logged sources.
 
 Small and local models drift on long research tasks: they search for what confirms their first idea, lose their plan, and invent URLs. This skill gives the agent a protocol and keeps its state in files.
 
 ```bash
-npx @deepseek-ai/dsh plugin --profile web add dsh-deep-research   # optional: subagent limits for your hardware
-npx -y dsh-deep-research install                                   # the skill
+npx @deepseek-ai/dsh plugin --profile web add dsh-research-flow
 ```
 
-`install` copies the skill to `~/.dsh/skills/deep-research/` (an existing one is backed up). dsh hot-reloads skills, so no restart is needed. Set `DSH_SKILLS_DIR` to install somewhere else.
+Restart dsh once. The plugin installs the skill into `~/.dsh/skills/deep-research/` by itself and keeps it up to date (a skill file that is not ours is backed up first; if you edit ours, your edit stays until the next package version). It also measures how many subagents your hardware can run (see below).
+
+Skill only, without the plugin: `npx -y dsh-research-flow install`. dsh hot-reloads skills, so no restart is needed. Set `DSH_SKILLS_DIR` to install somewhere else.
 
 ## Use it
 
@@ -47,8 +48,8 @@ At the start, the agent runs `find <keywords>` over your `research/` folders and
 Some setups run one request at a time, others dozens. With the plugin installed, the agent calls a `research_limits` tool and gets the number of subagents it may use and whether they may run in parallel.
 
 - **Automatic, once per model:** the first time a research task asks for its limits with a model, the plugin measures that model: it sends tiny requests, one alone and then four at once, in three rounds, and takes the median. Four taking about as long as one means a parallel server; four taking four times as long means a queue. That is about 15 small requests and can take up to a minute; the agent tells you in one line ("Calibrated how many subagents this hardware handles...") and the result is saved per model in `~/.dsh/deep-research/state.json`, re-measured after 30 days. A server with 4 slots gets 3 subagents, because the lead agent needs one slot.
-- **Settings:** Plugins → dsh-deep-research. *Subagents*: `auto` (default) or a number from 0 to 16 (0 = never use subagents). *Parallel*: auto, on or off. *Notify*: show the calibration line in chat. Your values always win over the measurement.
-- **Re-measure** after changing the server or its settings: `POST /api/dsh-deep-research?do=detect` (a button is planned).
+- **Settings:** Plugins → dsh-research-flow. *Subagents*: `auto` (default) or a number from 0 to 16 (0 = never use subagents). *Parallel*: auto, on or off. *Notify*: show the calibration line in chat. Your values always win over the measurement.
+- **Re-measure** after changing the server or its settings: `POST /api/dsh-research-flow?do=detect` (a button is planned).
 - **Without the plugin:** the skill assumes 0 subagents and does every deep dive itself, one after another. The protocol is the same.
 
 ## Sources by question
@@ -60,11 +61,11 @@ The skill tells the agent which engine fits: arXiv, PubMed, OpenAlex and Crossre
 Run by the agent, or by hand from your project folder:
 
 ```bash
-npx -y dsh-deep-research init my-topic            # creates research/my-topic/
-npx -y dsh-deep-research check my-topic plan
-npx -y dsh-deep-research check my-topic evidence
-npx -y dsh-deep-research check my-topic challenge
-npx -y dsh-deep-research check my-topic report    # add --live to test that each URL resolves
+npx -y dsh-research-flow init my-topic            # creates research/my-topic/
+npx -y dsh-research-flow check my-topic plan
+npx -y dsh-research-flow check my-topic evidence
+npx -y dsh-research-flow check my-topic challenge
+npx -y dsh-research-flow check my-topic report    # add --live to test that each URL resolves
 ```
 
 The report check fails when a `[n]` has no source, a source URL isn't in `evidence.md`, a source is never cited, or the Confidence, Gaps and Strongest counter-argument sections are missing. It proves the citations are traceable, not that the claims are true; that is what the Challenge and Verify phases are for.
