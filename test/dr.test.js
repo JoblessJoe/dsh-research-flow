@@ -92,3 +92,9 @@ import { summarize } from '../scripts/dr.mjs';
 test('summarize splits working and broken engines', () => {
   assert.deepEqual(summarize([{ engine: 'a', n: 3 }, { engine: 'b', n: 0 }]), { working: ['a'], broken: ['b'] });
 });
+
+test('two-digit citations are fine', () => {
+  const ev12 = Array.from({ length: 11 }, (_, i) => `E${i + 1} | Q1 | primary | https://x.org/${i + 1} | "quote text ${i}" | c`).join('\n');
+  const rep = 'Claim [10][11].\nConfidence: high\nGaps / unverified: none\nStrongest counter-argument: none\nSources:\n[10] https://x.org/10\n[11] https://x.org/11\n';
+  assert.deepEqual(checkReport(rep, ev12), []);
+});

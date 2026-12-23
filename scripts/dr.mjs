@@ -62,7 +62,7 @@ export function checkReport(report, evidenceText) {
     if (n && u) sources.set(n[1], cleanUrl(u[0]));
   }
   if (!sources.size) errs.push('Sources section has no "[n] url" lines');
-  for (const m of body.matchAll(/\[(\d+[^\]\s][^\]]*)\]/g)) errs.push(`bad citation "[${m[1]}]": use one number per bracket, like [3][4]`);
+  for (const m of body.matchAll(/\[(\d+[^\d\]\s][^\]]*)\]/g)) errs.push(`bad citation "[${m[1]}]": use one number per bracket, like [3][4]`);
   const cited = new Set([...body.matchAll(/\[(\d+)\]/g)].map((x) => x[1]));
   for (const n of cited) if (!sources.has(n)) errs.push(`[${n}] cited but not in Sources`);
   for (const [n, u] of sources) {
@@ -154,7 +154,8 @@ async function search(args) {
   const engines = eng >= 0 ? args.splice(eng, 2)[1] : '';
   const q = args.join(' ').trim();
   if (!q) { console.log('usage: dsh-deep-research search <query> [--engines arxiv,pubmed]'); return 2; }
-  const u = `${url}/search?format=json&q=${encodeURIComponent(q)}${engines ? `&engines=${encodeURIComponent(engines)}` : ''}`;
+  const lang = process.env.SEARXNG_LANG || readConf().language || 'en'; // bing etc. otherwise localise to the server's country
+  const u = `${url}/search?format=json&language=${encodeURIComponent(lang)}&q=${encodeURIComponent(q)}${engines ? `&engines=${encodeURIComponent(engines)}` : ''}`;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       const r = await fetch(u, { signal: AbortSignal.timeout(30000) });
