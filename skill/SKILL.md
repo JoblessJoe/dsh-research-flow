@@ -14,11 +14,16 @@ Workdir: `research/<slug>/` (slug = short kebab-case topic). Helper: `npx -y dsh
    - **quick**: quick, fast, kurz, schnell, briefly, ballpark, "just tell me"
    - **deep**: thorough, gründlich, in detail, deep dive, comprehensive, umfassend, state of the art
    - **standard**: everything else
-3. **Limits.** If you have a `research_limits` tool, call it once. It returns how many subagents you may use (N) and whether they may run at the same time. No such tool: N = 0. Below, "subagents" in the budget table means "up to N"; if N is lower than the table, N wins. If N = 0 or a subagent call fails, do the deep dives yourself, one sub-question at a time, and write the same evidence files.
-4. **Goal first.** Before any search, write in `plan.md`: `Real goal:` the outcome the user is after, in one sentence (ask "why do they want this? what will they do with the answer?"). The literal request is only a hint at it.
-5. **Think wider.** Still before searching, write `Angles:` 3–5 ways to reach the real goal, and at least 2 must go beyond the literal request. Prompts: Is there a different kind of solution (not another tool of the same kind)? What would an expert in an adjacent field do? What does the opposite approach look like (build vs buy, remove vs add)? What is the user probably not aware of? What would make the question moot?
-6. Rank the angles by how likely they reach the goal. The literal request always gets coverage; extra angles get 1 sub-question each in Phase 1 (cap 2 extras at standard, 3 at deep, 0 at quick).
-7. Run `dr init <slug>`. Fill the top of `plan.md`: question · type · strength · success criteria (what would a good answer contain?).
+3. **Prior research.** Run `dr find <keywords of the topic>`. It lists earlier runs in `research/` (slug, finished or not, age, question). Read `report.md` of every close match, and `evidence.md` if you need its sources. Then decide and write one line `Prior research:` in `plan.md`:
+   - **reuse** — it already answers the question: say so, re-check only perishable facts (prices, versions, dates, "latest", anything older than ~3 months), and stop early.
+   - **extend** — it covers part of it: plan sub-questions ONLY for the gaps and for claims it left `single-source` or `unresolved`. Keep its evidence ids; cite its sources, do not re-fetch them.
+   - **redo** — it is old, wrong, or answered a different goal: say why. Treat its conclusions as hypotheses to challenge, not as facts.
+   Prior findings are leads, never proof: a claim you reuse still needs its evidence line and URL in the new `evidence.md`.
+4. **Limits.** If you have a `research_limits` tool, call it once. It returns how many subagents you may use (N) and whether they may run at the same time. No such tool: N = 0. Below, "subagents" in the budget table means "up to N"; if N is lower than the table, N wins. If N = 0 or a subagent call fails, do the deep dives yourself, one sub-question at a time, and write the same evidence files.
+5. **Goal first.** Before any search, write in `plan.md`: `Real goal:` the outcome the user is after, in one sentence (ask "why do they want this? what will they do with the answer?"). The literal request is only a hint at it.
+6. **Think wider.** Still before searching, write `Angles:` 3–5 ways to reach the real goal, and at least 2 must go beyond the literal request. Prompts: Is there a different kind of solution (not another tool of the same kind)? What would an expert in an adjacent field do? What does the opposite approach look like (build vs buy, remove vs add)? What is the user probably not aware of? What would make the question moot?
+7. Rank the angles by how likely they reach the goal. The literal request always gets coverage; extra angles get 1 sub-question each in Phase 1 (cap 2 extras at standard, 3 at deep, 0 at quick).
+8. Run `dr init <slug>`. Fill the top of `plan.md`: question · type · strength · success criteria (what would a good answer contain?).
 
 | | quick | standard | deep |
 |---|---|---|---|

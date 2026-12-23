@@ -62,3 +62,16 @@ test('probe measures a mock server with 2 slots', async () => {
   clearInterval(pump);
   assert.equal(r.slots, 2);
 });
+
+import { findPrior } from '../scripts/dr.mjs';
+import { mkdtempSync, mkdirSync as mk, writeFileSync as wf } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join as j } from 'node:path';
+test('findPrior ranks by keyword overlap', () => {
+  const root = mkdtempSync(j(tmpdir(), 'dr-'));
+  mk(j(root, 'vector-db'), { recursive: true }); wf(j(root, 'vector-db', 'plan.md'), 'Question: best vector database for rag\n'); wf(j(root, 'vector-db', 'report.md'), 'qdrant wins');
+  mk(j(root, 'cats'), { recursive: true }); wf(j(root, 'cats', 'plan.md'), 'Question: cat food\n');
+  const r = findPrior(root, 'which vector database for RAG');
+  assert.equal(r.length, 1); assert.equal(r[0].slug, 'vector-db'); assert.equal(r[0].done, true);
+  assert.deepEqual(findPrior(j(root, 'nope'), 'x'), []);
+});

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // dr — tiny helper for the deep-research skill: `dr init <slug>` and `dr check <slug> <plan|evidence|challenge|report> [--live]`
-import { mkdirSync, existsSync, readFileSync, writeFileSync, copyFileSync, renameSync } from 'node:fs';
+import { mkdirSync, existsSync, readFileSync, writeFileSync, copyFileSync, renameSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -99,6 +99,29 @@ const EVID = `# Evidence
 # E<n> | <Qid> | primary|secondary|opinion | <url> | "<verbatim quote>" | <claim>
 `;
 
+const STOP = new Set('the a an of for to in on and or is are what how best with by from about this that'.split(' '));
+const words = (t) => (t.toLowerCase().match(/[a-z0-9äöüß][a-z0-9äöüß-]{2,}/g) || []).filter((w) => !STOP.has(w));
+
+/** Earlier runs under `root` ranked by keyword overlap with `query`. */
+export function findPrior(root, query, now = Date.now()) {
+  if (!existsSync(root)) return [];
+  const q = new Set(words(query));
+  const out = [];
+  for (const slug of readdirSync(root)) {
+    const dir = join(root, slug);
+    const plan = existsSync(join(dir, 'plan.md')) ? readFileSync(join(dir, 'plan.md'), 'utf8') : '';
+    const report = existsSync(join(dir, 'report.md')) ? readFileSync(join(dir, 'report.md'), 'utf8') : '';
+    if (!plan && !report) continue;
+    const have = new Set(words(`${slug} ${plan} ${report}`));
+    const hits = [...q].filter((w) => have.has(w));
+    if (!hits.length) continue;
+    const file = existsSync(join(dir, 'report.md')) ? 'report.md' : 'plan.md';
+    out.push({ slug, hits: hits.length, ageDays: Math.floor((now - statSync(join(dir, file)).mtimeMs) / 86400000),
+      done: !!report, question: (plan.match(/^Question:\s*(.+)$/m) || [])[1] || '' });
+  }
+  return out.sort((a, b) => b.hits - a.hits).slice(0, 5);
+}
+
 function install() {
   const src = join(dirname(fileURLToPath(import.meta.url)), '..', 'skill', 'SKILL.md');
   const dir = join(process.env.DSH_SKILLS_DIR || join(homedir(), '.dsh', 'skills'), 'deep-research');
@@ -112,7 +135,12 @@ function install() {
 
 async function main([cmd, slug, phase, ...flags]) {
   if (cmd === 'install') return install();
-  if (!cmd || !slug) { console.log('usage: dsh-deep-research install | init <slug> | dr check <slug> <plan|evidence|challenge|report> [--live]'); return 2; }
+  if (cmd === 'find') {
+    const hits = findPrior('research', [slug, phase, ...flags].filter(Boolean).join(' '));
+    console.log(hits.length ? hits.map((h) => `${h.slug} | ${h.done ? 'report' : 'unfinished'} | ${h.ageDays}d old | ${h.hits} matching words | ${h.question}`).join('\n') : 'none');
+    return 0;
+  }
+  if (!cmd || !slug) { console.log('usage: dsh-deep-research install | find <keywords> | init <slug> | dr check <slug> <plan|evidence|challenge|report> [--live]'); return 2; }
   const dir = join('research', slug);
   if (cmd === 'init') {
     mkdirSync(dir, { recursive: true });

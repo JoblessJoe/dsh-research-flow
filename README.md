@@ -38,6 +38,10 @@ Budgets by strength:
 
 Subagents are used to dig into **one** sub-question each and write their own evidence file. Planning, challenge, verification and the report stay with the lead agent.
 
+## Earlier research
+
+At the start, the agent runs `find <keywords>` over your `research/` folders and reads close matches. It then chooses to **reuse** (re-check only prices, versions and dates), **extend** (research only the gaps and unresolved claims) or **redo** (treat the old conclusions as hypotheses to challenge). Reused claims still need their own evidence line.
+
 ## Subagent limits for your hardware
 
 Some setups run one request at a time, others dozens. With the plugin installed, the agent calls a `research_limits` tool and gets the number of subagents it may use and whether they may run in parallel.
