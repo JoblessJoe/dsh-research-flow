@@ -4,7 +4,7 @@ import { checkChallenge, checkPlan, checkEvidence, checkReport } from '../script
 
 const ev = `E1 | Q1 | primary | https://a.org/x | "hello world quote" | claim one
 E2 | Q1 | opinion | https://b.org/y | "another quote here" | claim two`;
-const good = `Answer is yes [1]. Also maybe [2].\nConfidence: high\nStrongest counter-argument: none found\nGaps / unverified: none\nSources:\n[1] https://a.org/x\n[2] https://b.org/y\n`;
+const good = `Answer is yes [1]. Also maybe [2].\nConfidence: high\nStrongest counter-argument: none found\nCase against: none\nGaps / unverified: none\nSources:\n[1] https://a.org/x\n[2] https://b.org/y\n`;
 
 test('plan needs Q lines', () => {
   assert.equal(checkPlan('Q1 | what | web | open').length, 0);
@@ -25,9 +25,9 @@ test('fabricated, uncited, dangling all caught', () => {
 
 test('challenge needs counter evidence and valid outcome', () => {
   const evc = ev + '\nE3 | Q1-con | secondary | https://c.org/z | "criticism quote" | counter';
-  assert.deepEqual(checkChallenge('C1 | claim | critic says no | E3 | holds', evc), []);
-  assert.match(checkChallenge('C1 | claim | critic says no | E3 | maybe', evc).join(), /5th field/);
-  assert.match(checkChallenge('C1 | claim | critic | E1 | holds', ev).join(), /no opposing evidence/);
+  assert.deepEqual(checkChallenge('C1 | claim | critic says no | E1, E3 | holds', evc), []);
+  assert.match(checkChallenge('C1 | claim | critic says no | E1, E3 | maybe', evc).join(), /5th field/);
+  assert.match(checkChallenge('C1 | claim | critic | E1 | holds', ev).join(), /at least 1 opposing/);
 });
 
 import { estimateSlots, recommend, effective, limitsText, probe } from '../lib/limits.js';
@@ -84,7 +84,7 @@ test('formatResults dedupes and trims; htmlToText strips scripts', () => {
 });
 test('checker: lenient outcome text, strict citations', () => {
   const evc = ev + '\nE3 | Q1-con | secondary | https://c.org/z | "criticism quote" | counter';
-  assert.deepEqual(checkChallenge('C1 | claim | critic | E3 | Outcome: holds - answered', evc), []);
+  assert.deepEqual(checkChallenge('C1 | claim | critic | E1, E3 | Outcome: holds - answered', evc), []);
   assert.match(checkReport(good.replace('[2].', '[2+HN].'), ev).join(), /bad citation/);
 });
 
@@ -95,7 +95,7 @@ test('summarize splits working and broken engines', () => {
 
 test('two-digit citations are fine', () => {
   const ev12 = Array.from({ length: 11 }, (_, i) => `E${i + 1} | Q1 | primary | https://x.org/${i + 1} | "quote text ${i}" | c`).join('\n');
-  const rep = 'Claim [10][11].\nConfidence: high\nGaps / unverified: none\nStrongest counter-argument: none\nSources:\n[10] https://x.org/10\n[11] https://x.org/11\n';
+  const rep = 'Claim [10][11].\nCase against: none\nConfidence: high\nGaps / unverified: none\nStrongest counter-argument: none\nSources:\n[10] https://x.org/10\n[11] https://x.org/11\n';
   assert.deepEqual(checkReport(rep, ev12), []);
 });
 
@@ -103,4 +103,13 @@ import { researchRoot } from '../scripts/dr.mjs';
 test('researchRoot finds research/ in a parent folder', () => {
   const root = mkdtempSync(j(tmpdir(), 'dr-')); mk(j(root, 'research', 'x', 'pages'), { recursive: true });
   assert.equal(researchRoot(j(root, 'research', 'x', 'pages')), j(root, 'research'));
+});
+
+test('challenge: holds needs a rebuttal id, deep needs two con, sites must differ', () => {
+  const evc = ev + '\nE3 | Q1-con | secondary | https://c.org/z | "criticism quote" | counter\nE4 | Q1-con | opinion | https://d.org/w | "other criticism" | counter';
+  assert.match(checkChallenge('C1 | claim | critic | E3 | holds', evc).join(), /answers the counter-argument/);
+  assert.match(checkChallenge('C1 | claim | critic | E1, E3 | holds', evc, 'deep').join(), /at least 2 opposing/);
+  assert.deepEqual(checkChallenge('C1 | claim | critic | E1, E3, E4 | holds', evc, 'deep'), []);
+  const same = ev + '\nE3 | Q1-con | secondary | https://c.org/a | "q one one" | c\nE4 | Q2-con | secondary | https://c.org/b | "q two two" | c';
+  assert.match(checkChallenge('C1 | x | y | E1, E3 | holds\nC2 | x | y | E1, E4 | holds', same).join(), /only 1 site/);
 });

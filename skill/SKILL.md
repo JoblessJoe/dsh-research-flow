@@ -64,13 +64,19 @@ Dispatch prompt must contain, in this order:
 Then merge: append the subagent's file to `evidence.md`, renumbering E-ids.
 
 ## Phase 3 — Challenge (adversarial, mandatory at standard and deep)
-Now commit to a leading answer per sub-question, then try to break it. This phase is a debate, not a re-check.
-1. Write in `challenge.md`, one line per leading claim: `C<n> | claim | strongest counter-argument | evidence ids | outcome`.
-2. Steelman the opposite: what would a smart critic say? Then SEARCH for it with queries built to find dissent: `<X> problems`, `<X> criticism`, `why not <X>`, `<X> failed`, `<X> vs <runner-up>`, `<X> alternative better`, `<X> limitations`. For science add `!pubmed`/`!arxiv <X> no effect|replication|contradict`.
-3. Log what you find in `evidence.md` with Q id ending `-con` (e.g. `Q2-con`). Opposing evidence counts the same as supporting evidence: quote it verbatim.
-4. Outcome per claim: `holds` (counter-case answered, say how) · `weakened` (keep, with the caveat) · `refuted` (drop or flip the answer; revisit the runner-up).
-5. If the runner-up now looks better, switch and challenge the NEW leader once too.
-6. Also ask: which angle did I never search? Do one search on it.
+Now commit to a leading answer per sub-question, then try to BREAK it. You are the prosecutor, not the defender. A claim that survived only searches written to confirm it has not survived anything.
+1. **Pre-mortem first, before any search.** Write in `challenge.md` (as a `#` comment line): "It is 12 months later and the user regrets this pick. The 3 likeliest reasons are: ..." Use them as search targets.
+2. One line per leading claim: `C<n> | claim | strongest counter-argument | E-ids | outcome`. Write the counter-argument BEFORE you search for it, as a steelman a smart critic would defend.
+3. **Search for dissent with at least 3 different queries per claim** (log each result you use as evidence with Q id ending `-con`, e.g. `Q2-con`, quote verbatim):
+   - failure and regret: `<X> problems`, `<X> issues in production`, `migrated away from <X>`, `<X> regret`, `leaving <X>`, `<X> limitations at <scale>`
+   - the rival's champion: `why <runner-up> over <X>`, `<X> vs <runner-up>` (read what the runner-up's fans say)
+   - lived experience: the same queries on `reddit` and `hackernews` (opinion tier is fine for dissent, but it cannot be the only support for refuting a claim)
+   - science questions: `!pubmed`/`!arxiv <X> no effect`, `replication`, `contradict`, `retraction`
+4. **Independence:** opposing evidence must come from other sites than the supporting evidence. A vendor rebutting its own critics is not a rebuttal. Use at least 3 different sites across the whole phase.
+5. **Count:** each C line must cite at least 1 opposing (`-con`) E-id at standard, at least 2 at deep. A claim that `holds` or is `weakened` must ALSO cite the evidence that answers the counter-argument (a non-`-con` E-id): say in the line how it answers it.
+6. Outcome: `holds` (counter-case answered) · `weakened` (keep with a caveat) · `refuted` (drop or flip; revisit the runner-up). If the runner-up now looks better, switch and challenge the NEW leader once too.
+7. Dissent that you could not find is data too: if 3 honest dissent queries found nothing, write that in the line ("no credible dissent found: queries ...").
+8. Last, ask: which angle did I never search? Do one search on it.
 Gate: `dr check <slug> challenge`. quick: skip. standard: top 2 claims. deep: every load-bearing claim.
 
 ## Phase 4 — Verify
@@ -88,6 +94,7 @@ Write `report.md` using ONLY `evidence.md` lines (do not re-read raw pages). Eve
 **general:** `Answer` (2–5 lines) · Findings (bullets with [n]) · Gaps.
 
 Always end with:
+- `Case against:` one line per challenged claim: the counter-argument, its outcome (holds, weakened, refuted) and the E-ids. The reader must see the debate, not only the winner.
 - `Strongest counter-argument:` the best case against your answer from `challenge.md`, and whether it held. Never omit it (quick: one line of model-knowledge doubt).
 - `Beyond the question:` 1–3 findings from the extra angles the user did not ask for (omit only if none held up).
 - `Confidence:` per key claim — high (≥2 sources incl. a primary, verified) · medium (1 primary or 2 secondary) · low (opinion or single secondary).
@@ -95,7 +102,7 @@ Always end with:
 - `Sources:` `[n] <url>` — one per line, only URLs present in `evidence.md`.
 
 ## Phase 6 — Check
-Run `dr check <slug> report`. It fails if: a `[n]` has no source line · a source URL is not in `evidence.md` · a source is never cited · Sources/Confidence/Gaps sections missing. Fix and re-run until it passes (standard/deep: also `dr check <slug> challenge`). Optional: `dr check <slug> report --live` also tests that each URL resolves.
+Run `dr check <slug> report`. It fails if the Case against section is missing, or if: a `[n]` has no source line · a source URL is not in `evidence.md` · a source is never cited · Sources/Confidence/Gaps sections missing. Fix and re-run until it passes (standard/deep: also `dr check <slug> challenge`). Optional: `dr check <slug> report --live` also tests that each URL resolves.
 Then one last pass: does the answer actually answer the question in `plan.md`? Are criteria covered? Done.
 
 ## Sources — pick engines by question

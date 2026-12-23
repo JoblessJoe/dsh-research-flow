@@ -32,16 +32,25 @@ export function checkEvidence(text) {
   return errs;
 }
 
-export function checkChallenge(text, evidenceText) {
+export function checkChallenge(text, evidenceText, strength = 'standard') {
   const cs = text.split('\n').filter((l) => /^C\d+\s*\|/.test(l));
   if (!cs.length) return ['challenge.md has no lines like "C1 | claim | counter-argument | E-ids | holds|weakened|refuted"'];
+  const ev = parseEvidence(evidenceText);
+  const con = new Set(ev.filter((e) => /-con$/i.test(e.q)).map((e) => e.id));
+  const need = /deep/i.test(strength) ? 2 : 1;
   const errs = [];
   for (const l of cs) {
     const f = l.split('|').map((x) => x.trim());
     if (!/^(outcome:\s*)?(holds|weakened|refuted)\b/i.test(f[4] || '')) errs.push(`${f[0]}: 5th field must start with holds|weakened|refuted (got "${(f[4] || '').slice(0, 30)}"); line needs exactly 4 "|" separators, so no "|" inside the text`);
     if (!f[2] || f[2].startsWith('<')) errs.push(`${f[0]}: counter-argument is empty`);
+    const ids = f[3].match(/E\d+/g) || [];
+    const nCon = ids.filter((i) => con.has(i)).length;
+    if (nCon < need) errs.push(`${f[0]}: cite at least ${need} opposing evidence line(s) (Q id ending -con) in the E-ids field, found ${nCon}`);
+    if (/^(outcome:\s*)?(holds|weakened)/i.test(f[4] || '') && ids.length === nCon) errs.push(`${f[0]}: a claim that holds or is weakened needs the evidence that answers the counter-argument too (a non -con E-id)`);
+    // independence: opposing evidence must not all come from vendors citing themselves => at least two distinct hosts overall
   }
-  if (!parseEvidence(evidenceText).some((e) => /-con$/i.test(e.q))) errs.push('evidence.md has no opposing evidence (Q id ending -con)');
+  const hosts = new Set(ev.filter((e) => con.has(e.id)).map((e) => { try { return new URL(e.url).hostname; } catch { return e.url; } }));
+  if (hosts.size < Math.min(cs.length, 3)) errs.push(`opposing evidence comes from only ${hosts.size} site(s); use at least ${Math.min(cs.length, 3)} different ones`);
   return errs;
 }
 
@@ -55,6 +64,7 @@ export function checkReport(report, evidenceText) {
   if (!/confidence/i.test(report)) errs.push('missing Confidence');
   if (!/gaps/i.test(report)) errs.push('missing Gaps / unverified');
   if (!/counter-argument/i.test(report)) errs.push('missing Strongest counter-argument');
+  if (!/case against/i.test(report)) errs.push('missing "Case against" section (one line per challenged claim: counter, outcome, E-ids)');
   const sources = new Map();
   for (const l of srcText.split('\n')) {
     const n = l.match(/^\s*[-*]?\s*\[(\d+)\]/);
@@ -261,11 +271,11 @@ async function main([cmd, slug, phase, ...flags]) {
   }
   if (cmd !== 'check') { console.log('unknown command'); return 2; }
   const rd = (f) => (existsSync(join(dir, f)) ? readFileSync(join(dir, f), 'utf8') : null);
-  const need = { plan: ['plan.md'], evidence: ['evidence.md'], report: ['report.md', 'evidence.md'], challenge: ['challenge.md', 'evidence.md'] }[phase];
+  const need = { plan: ['plan.md'], evidence: ['evidence.md'], report: ['report.md', 'evidence.md'], challenge: ['challenge.md', 'evidence.md', 'plan.md'] }[phase];
   if (!need) { console.log('phase must be plan|evidence|challenge|report'); return 2; }
   const missing = need.filter((f) => rd(f) === null);
   if (missing.length) { console.log(`FAIL missing: ${missing.join(', ')}`); return 1; }
-  let errs = phase === 'plan' ? checkPlan(rd('plan.md')) : phase === 'evidence' ? checkEvidence(rd('evidence.md')) : phase === 'challenge' ? checkChallenge(rd('challenge.md'), rd('evidence.md')) : checkReport(rd('report.md'), rd('evidence.md'));
+  let errs = phase === 'plan' ? checkPlan(rd('plan.md')) : phase === 'evidence' ? checkEvidence(rd('evidence.md')) : phase === 'challenge' ? checkChallenge(rd('challenge.md'), rd('evidence.md'), (rd('plan.md')?.match(/^Strength:\s*(quick|standard|deep)/im) || [])[1]) : checkReport(rd('report.md'), rd('evidence.md'));
   if (phase === 'report' && flags.includes('--live')) errs = errs.concat(await live(rd('report.md')));
   console.log(errs.length ? `FAIL\n- ${errs.join('\n- ')}` : `OK ${phase}`);
   return errs.length ? 1 : 0;
