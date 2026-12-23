@@ -26,7 +26,8 @@
     "lib",
     "cordis.patch.yml",
     "skill/SKILL.md",
-    "scripts/dr.mjs"
+    "scripts/dr.mjs",
+    "icon.svg"
   ],
   "engines": {
     "node": ">=22"
@@ -55,5 +56,30 @@
   },
   "peerDependencies": {
     "@deepseek-ai/schemastery": "*"
+  },
+  "icon": "./icon.svg",
+  "dshhub": {
+    "schemaVersion": 1,
+    "displayName": "Deep Research",
+    "summary": "A phased research protocol for local agents: plan, gather, argue against yourself, verify, and a report where every claim traces to a logged source. Measures how many subagents your hardware runs.",
+    "categories": [
+      "Research",
+      "Agents"
+    ],
+    "surfaces": [
+      "host"
+    ],
+    "capabilities": {
+      "provides": []
+    },
+    "compatibility": {
+      "dsh": ">=0.2.0-rc.2",
+      "node": ">=22"
+    },
+    "permissions": {
+      "network": [
+        "your SearXNG instance and the public web pages the agent reads"
+      ]
+    }
   }
 }
