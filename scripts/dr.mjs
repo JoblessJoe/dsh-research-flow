@@ -100,6 +100,14 @@ const EVID = `# Evidence
 # E<n> | <Qid> | primary|secondary|opinion | <url> | "<verbatim quote>" | <claim>
 `;
 
+/** `research/` of this project: this folder or the nearest parent that has one (agents often cd into a subfolder). */
+export function researchRoot(from = process.cwd()) {
+  for (let d = from; ; d = dirname(d)) {
+    if (existsSync(join(d, 'research'))) return join(d, 'research');
+    if (dirname(d) === d) return 'research';
+  }
+}
+
 const STOP = new Set('the a an of for to in on and or is are what how best with by from about this that'.split(' '));
 const words = (t) => (t.toLowerCase().match(/[a-z0-9äöüß][a-z0-9äöüß-]{2,}/g) || []).filter((w) => !STOP.has(w));
 
@@ -239,12 +247,12 @@ async function main([cmd, slug, phase, ...flags]) {
   if (cmd === 'search') return search([slug, phase, ...flags].filter(Boolean));
   if (cmd === 'fetch') return fetchPage([slug, phase, ...flags].filter(Boolean));
   if (cmd === 'find') {
-    const hits = findPrior('research', [slug, phase, ...flags].filter(Boolean).join(' '));
+    const hits = findPrior(researchRoot(), [slug, phase, ...flags].filter(Boolean).join(' '));
     console.log(hits.length ? hits.map((h) => `${h.slug} | ${h.done ? 'report' : 'unfinished'} | ${h.ageDays}d old | ${h.hits} matching words | ${h.question}`).join('\n') : 'none');
     return 0;
   }
   if (!cmd || !slug) { console.log('usage: dsh-deep-research install [--searxng URL] | doctor | engines | search <query> [--engines a,b] | fetch <url> | find <keywords> | init <slug> | dr check <slug> <plan|evidence|challenge|report> [--live]'); return 2; }
-  const dir = join('research', slug);
+  const dir = cmd === 'init' ? join('research', slug) : join(researchRoot(), slug);
   if (cmd === 'init') {
     mkdirSync(dir, { recursive: true });
     for (const [f, t] of [['plan.md', PLAN], ['evidence.md', EVID], ['challenge.md', CHAL]]) if (!existsSync(join(dir, f))) writeFileSync(join(dir, f), t);

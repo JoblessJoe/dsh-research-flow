@@ -98,3 +98,9 @@ test('two-digit citations are fine', () => {
   const rep = 'Claim [10][11].\nConfidence: high\nGaps / unverified: none\nStrongest counter-argument: none\nSources:\n[10] https://x.org/10\n[11] https://x.org/11\n';
   assert.deepEqual(checkReport(rep, ev12), []);
 });
+
+import { researchRoot } from '../scripts/dr.mjs';
+test('researchRoot finds research/ in a parent folder', () => {
+  const root = mkdtempSync(j(tmpdir(), 'dr-')); mk(j(root, 'research', 'x', 'pages'), { recursive: true });
+  assert.equal(researchRoot(j(root, 'research', 'x', 'pages')), j(root, 'research'));
+});
