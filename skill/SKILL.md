@@ -67,11 +67,13 @@ Then merge: append the subagent's file to `evidence.md`, renumbering E-ids.
 Now commit to a leading answer per sub-question, then try to BREAK it. You are the prosecutor, not the defender. A claim that survived only searches written to confirm it has not survived anything.
 1. **Pre-mortem first, before any search.** Write in `challenge.md` (as a `#` comment line): "It is 12 months later and the user regrets this pick. The 3 likeliest reasons are: ..." Use them as search targets.
 2. One line per leading claim: `C<n> | claim | strongest counter-argument | E-ids | outcome`. Write the counter-argument BEFORE you search for it, as a steelman a smart critic would defend.
+   Right below it, one line `D<n> | query one ; query two ; query three` with the (at least 3, different) dissent queries you actually ran for that claim. The gate checks it.
 3. **Search for dissent with at least 3 different queries per claim** (log each result you use as evidence with Q id ending `-con`, e.g. `Q2-con`, quote verbatim):
    - failure and regret: `<X> problems`, `<X> issues in production`, `migrated away from <X>`, `<X> regret`, `leaving <X>`, `<X> limitations at <scale>`
    - the rival's champion: `why <runner-up> over <X>`, `<X> vs <runner-up>` (read what the runner-up's fans say)
    - lived experience: the same queries on `reddit` and `hackernews` (opinion tier is fine for dissent, but it cannot be the only support for refuting a claim)
    - science questions: `!pubmed`/`!arxiv <X> no effect`, `replication`, `contradict`, `retraction`
+   If a search returns the same top URL or off-topic results twice, change the engine (`--engines hackernews`, `reddit`, `github`) or rephrase; do not repeat it. Single words like "why" get hijacked: use a full phrase.
 4. **Independence:** opposing evidence must come from other sites than the supporting evidence. A vendor rebutting its own critics is not a rebuttal. Use at least 3 different sites across the whole phase.
 5. **Count:** each C line must cite at least 1 opposing (`-con`) E-id at standard, at least 2 at deep. A claim that `holds` or is `weakened` must ALSO cite the evidence that answers the counter-argument (a non-`-con` E-id): say in the line how it answers it.
 6. Outcome: `holds` (counter-case answered) · `weakened` (keep with a caveat) · `refuted` (drop or flip; revisit the runner-up). If the runner-up now looks better, switch and challenge the NEW leader once too.
@@ -82,7 +84,8 @@ Gate: `dr check <slug> challenge`. quick: skip. standard: top 2 claims. deep: ev
 ## Phase 4 — Verify
 Pick the claims the answer depends on most (including ones from `challenge.md`; how many: see the budget table). For each, re-open the ORIGINAL source (not the same snippet) and add a line to `verify.md`:
 `E<n> | confirmed | single-source | contradicted | unresolved | note`
-- Any number, date, version, or price: verify it.
+- Any number, date, version, or price: verify it with a SECOND, different site (re-reading your own saved copy of the same page does not count). Note the second URL in the line, or mark it `single-source`.
+- Sources that sell or promote the thing they describe (vendor blogs, product pages, the maker's own site) are biased: label them so in the report and give them at most medium confidence.
 - `contradicted` → find a third source or drop the claim.
 - Conflicting sources: report both, do not average.
 
@@ -115,7 +118,7 @@ With `dr search` pass `--engines`, e.g. `dr search "qdrant problems" --engines h
 - Prices, versions, dates: official page only.
 
 ## Hard rules
-1. **Search and read with the first of these you have:** (a) `web_search` / `web_fetch` tools; (b) the helper: `dr search "<query>" [--engines arxiv,pubmed]` and `dr fetch <url> [--max N]` (SearXNG-backed, no shell quoting problems). Raw `curl` only if both fail.
+1. **Search and read with the first of these you have:** (a) `web_search` / `web_fetch` tools; (b) the helper: `dr search "<query>" [--engines arxiv,pubmed]` and `dr fetch <url> [--max N] [--out file]` (long pages: save with `--out`, then grep or read the file; a WARNING line means a thin or JavaScript-only page: do not cite it) (SearXNG-backed, no shell quoting problems). Raw `curl` only if both fail.
 2. Never cite a URL you did not see. Never cite a page you did not open unless a snippet states the claim verbatim.
 3. No claim in `report.md` without an `evidence.md` line behind it.
 3b. Never search only to prove your favourite. Confirmation-only research is a failed run.

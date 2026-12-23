@@ -48,7 +48,14 @@ export function checkChallenge(text, evidenceText, strength = 'standard') {
     const nCon = ids.filter((i) => con.has(i)).length;
     if (nCon < need) errs.push(`${f[0]}: cite at least ${need} opposing evidence line(s) (Q id ending -con) in the E-ids field, found ${nCon}`);
     if (/^(outcome:\s*)?(holds|weakened)/i.test(f[4] || '') && ids.length === nCon) errs.push(`${f[0]}: a claim that holds or is weakened needs the evidence that answers the counter-argument too (a non -con E-id)`);
-    // independence: opposing evidence must not all come from vendors citing themselves => at least two distinct hosts overall
+    const n = (f[0].match(/\d+/) || [''])[0];
+    const dl = text.split('\n').find((x) => new RegExp(`^D${n}\\s*\\|`).test(x));
+    if (!dl) errs.push(`${f[0]}: add a line "D${n} | query one ; query two ; query three" listing the dissent searches you ran for this claim`);
+    else {
+      const body = dl.slice(dl.indexOf('|') + 1);
+      const qs = new Set(body.split(';').map((x) => x.trim().toLowerCase()).filter(Boolean));
+      if (qs.size < 3 && !/no credible dissent/i.test(body)) errs.push(`D${n}: list at least 3 different dissent queries separated by ";" (found ${qs.size})`);
+    }
   }
   const hosts = new Set(ev.filter((e) => con.has(e.id)).map((e) => { try { return new URL(e.url).hostname; } catch { return e.url; } }));
   if (hosts.size < Math.min(cs.length, 3)) errs.push(`opposing evidence comes from only ${hosts.size} site(s); use at least ${Math.min(cs.length, 3)} different ones`);
@@ -233,7 +240,7 @@ async function fetchPage(args) {
   const url = args.find((a) => /^https?:\/\//.test(a));
   const mi = args.indexOf('--max');
   const max = mi >= 0 ? Number(args[mi + 1]) || 6000 : 6000;
-  if (!url) { console.log('usage: dsh-research-flow fetch <url> [--max 6000]'); return 2; }
+  if (!url) { console.log('usage: dsh-research-flow fetch <url> [--max 6000] [--out file]'); return 2; }
   if (isPrivateHost(url)) { console.log('refused: private or local address'); return 1; }
   try {
     const r = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(25000), headers: { 'user-agent': 'Mozilla/5.0 (compatible; dsh-research-flow)' } });
@@ -243,7 +250,10 @@ async function fetchPage(args) {
     const body = await r.text();
     const text = /html/i.test(type) ? htmlToText(body) : body;
     if (/just a moment|enable javascript and cookies/i.test(text.slice(0, 400))) { console.log('blocked by a bot check; try another source'); return 1; }
-    console.log(text.slice(0, max) + (text.length > max ? `\n... (cut, ${text.length} chars; use --max ${text.length} for all)` : ''));
+    const oi = args.indexOf('--out');
+    if (oi >= 0 && args[oi + 1]) { writeFileSync(args[oi + 1], text); console.log(`saved ${text.length} chars to ${args[oi + 1]}; read it with grep/sed or the read tool`); }
+    else console.log(text.slice(0, max) + (text.length > max ? `\n... (cut, ${text.length} chars; use --max ${text.length} for all, or --out <file> to save it)` : ''));
+    if (text.trim().length < 400) console.log(`WARNING: only ${text.trim().length} chars of text. The page probably needs JavaScript or is empty; do not cite it, use another source.`);
     return 0;
   } catch (e) { console.log(`fetch failed: ${e.message}`); return 1; }
 }

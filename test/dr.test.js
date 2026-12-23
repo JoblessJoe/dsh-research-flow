@@ -25,7 +25,7 @@ test('fabricated, uncited, dangling all caught', () => {
 
 test('challenge needs counter evidence and valid outcome', () => {
   const evc = ev + '\nE3 | Q1-con | secondary | https://c.org/z | "criticism quote" | counter';
-  assert.deepEqual(checkChallenge('C1 | claim | critic says no | E1, E3 | holds', evc), []);
+  assert.deepEqual(checkChallenge('C1 | claim | critic says no | E1, E3 | holds\nD1 | a b ; c d ; e f', evc), []);
   assert.match(checkChallenge('C1 | claim | critic says no | E1, E3 | maybe', evc).join(), /5th field/);
   assert.match(checkChallenge('C1 | claim | critic | E1 | holds', ev).join(), /at least 1 opposing/);
 });
@@ -84,7 +84,7 @@ test('formatResults dedupes and trims; htmlToText strips scripts', () => {
 });
 test('checker: lenient outcome text, strict citations', () => {
   const evc = ev + '\nE3 | Q1-con | secondary | https://c.org/z | "criticism quote" | counter';
-  assert.deepEqual(checkChallenge('C1 | claim | critic | E1, E3 | Outcome: holds - answered', evc), []);
+  assert.deepEqual(checkChallenge('C1 | claim | critic | E1, E3 | Outcome: holds - answered\nD1 | a b ; c d ; e f', evc), []);
   assert.match(checkReport(good.replace('[2].', '[2+HN].'), ev).join(), /bad citation/);
 });
 
@@ -109,7 +109,7 @@ test('challenge: holds needs a rebuttal id, deep needs two con, sites must diffe
   const evc = ev + '\nE3 | Q1-con | secondary | https://c.org/z | "criticism quote" | counter\nE4 | Q1-con | opinion | https://d.org/w | "other criticism" | counter';
   assert.match(checkChallenge('C1 | claim | critic | E3 | holds', evc).join(), /answers the counter-argument/);
   assert.match(checkChallenge('C1 | claim | critic | E1, E3 | holds', evc, 'deep').join(), /at least 2 opposing/);
-  assert.deepEqual(checkChallenge('C1 | claim | critic | E1, E3, E4 | holds', evc, 'deep'), []);
+  assert.deepEqual(checkChallenge('C1 | claim | critic | E1, E3, E4 | holds\nD1 | a b ; c d ; e f', evc, 'deep'), []);
   const same = ev + '\nE3 | Q1-con | secondary | https://c.org/a | "q one one" | c\nE4 | Q2-con | secondary | https://c.org/b | "q two two" | c';
   assert.match(checkChallenge('C1 | x | y | E1, E3 | holds\nC2 | x | y | E1, E4 | holds', same).join(), /only 1 site/);
 });
@@ -158,4 +158,12 @@ test('CLI runs when started through a symlink (npx .bin)', async () => {
   symlinkSync(resolve('scripts/dr.mjs'), link);
   const out = execFileSync('node', [link, 'engines'], { encoding: 'utf8' });
   assert.ok(out.trim().length > 0);
+});
+
+test('challenge needs 3 different dissent queries per claim', () => {
+  const evc = '# x\nE1 | Q1 | primary | https://a.com/x | "q" | c\nE3 | Q1-con | opinion | https://b.com/y | "q" | c\n';
+  const c = 'C1 | claim | critic | E1, E3 | holds';
+  assert.match(checkChallenge(c, evc).join(), /add a line "D1/);
+  assert.match(checkChallenge(c + '\nD1 | a ; a ; b', evc).join(), /at least 3 different/);
+  assert.deepEqual(checkChallenge(c + '\nD1 | no credible dissent found: a ; b', evc), []);
 });
