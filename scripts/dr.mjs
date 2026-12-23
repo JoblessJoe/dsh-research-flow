@@ -38,7 +38,7 @@ export function checkChallenge(text, evidenceText) {
   const errs = [];
   for (const l of cs) {
     const f = l.split('|').map((x) => x.trim());
-    if (!['holds', 'weakened', 'refuted'].includes((f[4] || '').toLowerCase())) errs.push(`${f[0]}: outcome must be holds|weakened|refuted`);
+    if (!/^(outcome:\s*)?(holds|weakened|refuted)\b/i.test(f[4] || '')) errs.push(`${f[0]}: 5th field must start with holds|weakened|refuted (got "${(f[4] || '').slice(0, 30)}"); line needs exactly 4 "|" separators, so no "|" inside the text`);
     if (!f[2] || f[2].startsWith('<')) errs.push(`${f[0]}: counter-argument is empty`);
   }
   if (!parseEvidence(evidenceText).some((e) => /-con$/i.test(e.q))) errs.push('evidence.md has no opposing evidence (Q id ending -con)');
@@ -62,6 +62,7 @@ export function checkReport(report, evidenceText) {
     if (n && u) sources.set(n[1], cleanUrl(u[0]));
   }
   if (!sources.size) errs.push('Sources section has no "[n] url" lines');
+  for (const m of body.matchAll(/\[(\d+[^\]\s][^\]]*)\]/g)) errs.push(`bad citation "[${m[1]}]": use one number per bracket, like [3][4]`);
   const cited = new Set([...body.matchAll(/\[(\d+)\]/g)].map((x) => x[1]));
   for (const n of cited) if (!sources.has(n)) errs.push(`[${n}] cited but not in Sources`);
   for (const [n, u] of sources) {
@@ -122,7 +123,72 @@ export function findPrior(root, query, now = Date.now()) {
   return out.sort((a, b) => b.hits - a.hits).slice(0, 5);
 }
 
-function install() {
+const CONF = join(process.env.DSH_HOME || join(homedir(), '.dsh'), 'deep-research', 'config.json');
+const readConf = () => { try { return JSON.parse(readFileSync(CONF, 'utf8')); } catch { return {}; } };
+const searxUrl = () => (process.env.SEARXNG_URL || readConf().searxngUrl || '').replace(/\/+$/, '');
+
+/** One-line-per-result view of a SearXNG JSON answer. */
+export function formatResults(data, max = 8) {
+  const seen = new Set();
+  const out = [];
+  for (const r of data.results || []) {
+    if (!r.url || seen.has(r.url)) continue;
+    seen.add(r.url);
+    out.push(`${r.title || '(no title)'} | ${r.url} | ${String(r.content || '').replace(/\s+/g, ' ').slice(0, 180)}`);
+    if (out.length >= max) break;
+  }
+  return out;
+}
+
+/** Plain text of an HTML page, tags and scripts removed. */
+export function htmlToText(html) {
+  return html.replace(/<(script|style|noscript|svg)[\s\S]*?<\/\1>/gi, ' ').replace(/<br\s*\/?>|<\/(p|div|li|h\d|tr)>/gi, '\n')
+    .replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
+}
+
+async function search(args) {
+  const url = searxUrl();
+  if (!url) { console.log('no SearXNG address. Set SEARXNG_URL, or run: dsh-deep-research install --searxng http://host:port'); return 1; }
+  const eng = args.indexOf('--engines');
+  const engines = eng >= 0 ? args.splice(eng, 2)[1] : '';
+  const q = args.join(' ').trim();
+  if (!q) { console.log('usage: dsh-deep-research search <query> [--engines arxiv,pubmed]'); return 2; }
+  const u = `${url}/search?format=json&q=${encodeURIComponent(q)}${engines ? `&engines=${encodeURIComponent(engines)}` : ''}`;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const r = await fetch(u, { signal: AbortSignal.timeout(30000) });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const lines = formatResults(await r.json());
+      console.log(lines.length ? lines.join('\n') : 'no results (try other words or other --engines)');
+      return 0;
+    } catch (e) { if (attempt) { console.log(`search failed: ${e.message}`); return 1; } }
+  }
+}
+
+async function fetchPage(args) {
+  const url = args.find((a) => /^https?:\/\//.test(a));
+  const mi = args.indexOf('--max');
+  const max = mi >= 0 ? Number(args[mi + 1]) || 6000 : 6000;
+  if (!url) { console.log('usage: dsh-deep-research fetch <url> [--max 6000]'); return 2; }
+  try {
+    const r = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(25000), headers: { 'user-agent': 'Mozilla/5.0 (compatible; dsh-deep-research)' } });
+    const body = await r.text();
+    if (r.status >= 400) { console.log(`HTTP ${r.status}`); return 1; }
+    const text = /html/i.test(r.headers.get('content-type') || '') ? htmlToText(body) : body;
+    if (/just a moment|enable javascript and cookies/i.test(text.slice(0, 400))) { console.log('blocked by a bot check; try another source'); return 1; }
+    console.log(text.slice(0, max) + (text.length > max ? `\n... (cut, ${text.length} chars; use --max ${text.length} for all)` : ''));
+    return 0;
+  } catch (e) { console.log(`fetch failed: ${e.message}`); return 1; }
+}
+
+function install(args = []) {
+  const si = args.indexOf('--searxng');
+  if (si >= 0 && args[si + 1]) {
+    mkdirSync(dirname(CONF), { recursive: true });
+    writeFileSync(CONF, JSON.stringify({ ...readConf(), searxngUrl: args[si + 1] }, null, 2));
+    console.log(`saved SearXNG address to ${CONF}`);
+  }
   const src = join(dirname(fileURLToPath(import.meta.url)), '..', 'skill', 'SKILL.md');
   const dir = join(process.env.DSH_SKILLS_DIR || join(homedir(), '.dsh', 'skills'), 'deep-research');
   const dest = join(dir, 'SKILL.md');
@@ -134,13 +200,15 @@ function install() {
 }
 
 async function main([cmd, slug, phase, ...flags]) {
-  if (cmd === 'install') return install();
+  if (cmd === 'install') return install([slug, phase, ...flags].filter(Boolean));
+  if (cmd === 'search') return search([slug, phase, ...flags].filter(Boolean));
+  if (cmd === 'fetch') return fetchPage([slug, phase, ...flags].filter(Boolean));
   if (cmd === 'find') {
     const hits = findPrior('research', [slug, phase, ...flags].filter(Boolean).join(' '));
     console.log(hits.length ? hits.map((h) => `${h.slug} | ${h.done ? 'report' : 'unfinished'} | ${h.ageDays}d old | ${h.hits} matching words | ${h.question}`).join('\n') : 'none');
     return 0;
   }
-  if (!cmd || !slug) { console.log('usage: dsh-deep-research install | find <keywords> | init <slug> | dr check <slug> <plan|evidence|challenge|report> [--live]'); return 2; }
+  if (!cmd || !slug) { console.log('usage: dsh-deep-research install [--searxng URL] | search <query> [--engines a,b] | fetch <url> | find <keywords> | init <slug> | dr check <slug> <plan|evidence|challenge|report> [--live]'); return 2; }
   const dir = join('research', slug);
   if (cmd === 'init') {
     mkdirSync(dir, { recursive: true });

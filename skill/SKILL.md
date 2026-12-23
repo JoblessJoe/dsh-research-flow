@@ -19,7 +19,7 @@ Workdir: `research/<slug>/` (slug = short kebab-case topic). Helper: `npx -y dsh
    - **extend** — it covers part of it: plan sub-questions ONLY for the gaps and for claims it left `single-source` or `unresolved`. Keep its evidence ids; cite its sources, do not re-fetch them.
    - **redo** — it is old, wrong, or answered a different goal: say why. Treat its conclusions as hypotheses to challenge, not as facts.
    Prior findings are leads, never proof: a claim you reuse still needs its evidence line and URL in the new `evidence.md`.
-4. **Limits.** If you have a `research_limits` tool, call it once. It returns how many subagents you may use (N) and whether they may run at the same time. No such tool: N = 0. Below, "subagents" in the budget table means "up to N"; if N is lower than the table, N wins. If N = 0 or a subagent call fails, do the deep dives yourself, one sub-question at a time, and write the same evidence files.
+4. **Limits.** If you have a tool named `research_limits` (a tool, not a shell command), call it once. It returns how many subagents you may use (N) and whether they may run at the same time. No such tool: N = 0. Below, "subagents" in the budget table means "up to N"; if N is lower than the table, N wins. If N = 0 or a subagent call fails, do the deep dives yourself, one sub-question at a time, and write the same evidence files.
 5. **Goal first.** Before any search, write in `plan.md`: `Real goal:` the outcome the user is after, in one sentence (ask "why do they want this? what will they do with the answer?"). The literal request is only a hint at it.
 6. **Think wider.** Still before searching, write `Angles:` 3–5 ways to reach the real goal, and at least 2 must go beyond the literal request. Prompts: Is there a different kind of solution (not another tool of the same kind)? What would an expert in an adjacent field do? What does the opposite approach look like (build vs buy, remove vs add)? What is the user probably not aware of? What would make the question moot?
 7. Rank the angles by how likely they reach the goal. The literal request always gets coverage; extra angles get 1 sub-question each in Phase 1 (cap 2 extras at standard, 3 at deep, 0 at quick).
@@ -99,7 +99,7 @@ Run `dr check <slug> report`. It fails if: a `[n]` has no source line · a sourc
 Then one last pass: does the answer actually answer the question in `plan.md`? Are criteria covered? Done.
 
 ## Sources — pick engines by question
-SearXNG bang prefixes go at the start of the query. Verified working: `!arxiv`, `!pubmed`, `!openalex`, `!crossref`, `!hackernews`, `!github`. Reddit: use `site:reddit.com <topic>`, then fetch the thread through the Redlib mirror (swap `www.reddit.com` for a public Redlib instance host, list at github.com/redlib-org/redlib; instances come and go), cite the reddit.com URL.
+With `dr search` pass `--engines`, e.g. `dr search "qdrant problems" --engines hackernews`; with a `web_search` tool put a bang prefix at the start of the query, e.g. `!arxiv ...`. Engines that worked in testing: `arxiv`, `pubmed`, `openalex`, `crossref`, `hackernews`, `github`, `reddit`. Reddit: use `site:reddit.com <topic>`, then fetch the thread through the Redlib mirror (swap `www.reddit.com` for a public Redlib instance host, list at github.com/redlib-org/redlib; instances come and go), cite the reddit.com URL.
 - Science / medicine / "is it true": `!arxiv`, `!pubmed`, `!openalex`, `!crossref`. Prefer reviews and meta-analyses; note preprint vs peer-reviewed.
 - Tools / libraries / code: `!github` (README, releases, last commit), official docs, then package registries.
 - Real-world experience, pitfalls: reddit, `!hackernews` — tier `opinion`, never the only support for a claim.
@@ -107,9 +107,10 @@ SearXNG bang prefixes go at the start of the query. Verified working: `!arxiv`, 
 - Prices, versions, dates: official page only.
 
 ## Hard rules
-1. `web_search` to search, `web_fetch` to read. `curl` only for Cloudflare-blocked pages.
+1. **Search and read with the first of these you have:** (a) `web_search` / `web_fetch` tools; (b) the helper: `dr search "<query>" [--engines arxiv,pubmed]` and `dr fetch <url> [--max N]` (SearXNG-backed, no shell quoting problems). Raw `curl` only if both fail.
 2. Never cite a URL you did not see. Never cite a page you did not open unless a snippet states the claim verbatim.
 3. No claim in `report.md` without an `evidence.md` line behind it.
 3b. Never search only to prove your favourite. Confirmation-only research is a failed run.
 4. Respect the strength budget. Quick means quick.
+4b. Challenge file format: each line `C1 | claim | counter-argument | E-ids | holds` — exactly 5 fields, no `|` inside the text; the last field starts with holds, weakened or refuted. Citations are single numbers: `[3][4]`, never `[3+HN]`.
 5. Subagents gather and extract. They never plan, select or write the report.

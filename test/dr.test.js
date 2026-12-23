@@ -26,7 +26,7 @@ test('fabricated, uncited, dangling all caught', () => {
 test('challenge needs counter evidence and valid outcome', () => {
   const evc = ev + '\nE3 | Q1-con | secondary | https://c.org/z | "criticism quote" | counter';
   assert.deepEqual(checkChallenge('C1 | claim | critic says no | E3 | holds', evc), []);
-  assert.match(checkChallenge('C1 | claim | critic says no | E3 | maybe', evc).join(), /outcome/);
+  assert.match(checkChallenge('C1 | claim | critic says no | E3 | maybe', evc).join(), /5th field/);
   assert.match(checkChallenge('C1 | claim | critic | E1 | holds', ev).join(), /no opposing evidence/);
 });
 
@@ -74,4 +74,16 @@ test('findPrior ranks by keyword overlap', () => {
   const r = findPrior(root, 'which vector database for RAG');
   assert.equal(r.length, 1); assert.equal(r[0].slug, 'vector-db'); assert.equal(r[0].done, true);
   assert.deepEqual(findPrior(j(root, 'nope'), 'x'), []);
+});
+
+import { formatResults, htmlToText } from '../scripts/dr.mjs';
+test('formatResults dedupes and trims; htmlToText strips scripts', () => {
+  const r = formatResults({ results: [{ title: 'A', url: 'http://a', content: 'x  y' }, { title: 'A2', url: 'http://a' }, { title: 'B', url: 'http://b' }] });
+  assert.deepEqual(r, ['A | http://a | x y', 'B | http://b | ']);
+  assert.equal(htmlToText('<p>Hi &amp; bye</p><script>evil()</script><div>2</div>'), 'Hi & bye\n 2');
+});
+test('checker: lenient outcome text, strict citations', () => {
+  const evc = ev + '\nE3 | Q1-con | secondary | https://c.org/z | "criticism quote" | counter';
+  assert.deepEqual(checkChallenge('C1 | claim | critic | E3 | Outcome: holds - answered', evc), []);
+  assert.match(checkReport(good.replace('[2].', '[2+HN].'), ev).join(), /bad citation/);
 });
