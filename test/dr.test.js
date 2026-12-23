@@ -116,6 +116,6 @@ test('challenge: holds needs a rebuttal id, deep needs two con, sites must diffe
 
 import { isPrivateHost } from '../scripts/dr.mjs';
 test('isPrivateHost blocks local targets only', () => {
-  for (const u of ['http://localhost:8095/x', 'http://127.0.0.1/', 'http://192.168.2.5/', 'http://172.20.1.1/', 'http://169.254.169.254/', 'http://[::1]/', 'http://nas.local/', 'not a url']) assert.equal(isPrivateHost(u), true, u);
+  for (const u of ['http://localhost:8080/x', 'http://127.0.0.1/', 'http://192.168.2.5/', 'http://172.20.1.1/', 'http://169.254.169.254/', 'http://[::1]/', 'http://nas.local/', 'not a url']) assert.equal(isPrivateHost(u), true, u);
   for (const u of ['https://github.com/x', 'http://172.15.0.1/', 'https://arxiv.org/abs/1']) assert.equal(isPrivateHost(u), false, u);
 });
