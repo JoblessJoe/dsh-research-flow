@@ -1,6 +1,6 @@
 {
   "name": "dsh-research-flow",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "DSH plugin + skill: phased deep-research protocol with an adversarial challenge step, a citation checker, and auto-detected subagent limits for your hardware",
   "keywords": [
     "agent",
