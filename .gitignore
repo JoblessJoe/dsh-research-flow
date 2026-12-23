@@ -1,0 +1,10 @@
+node_modules/
+*.tmp
+*.tgz
+research/
+
+# dev notes: only README stays public
+*.md
+!README.md
+!skill/SKILL.md
+Notes/

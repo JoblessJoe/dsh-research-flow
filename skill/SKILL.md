@@ -1,0 +1,109 @@
+---
+name: deep-research
+description: "Research tasks: find the best plugin, tool or library for X, compare options, investigate a topic, or research how a project can be improved regarding Z. Use whenever the user asks to research, investigate, compare, check or find the best of something. Runs a phased protocol with files on disk. Strength (quick, standard, deep) is auto-picked from the user's words."
+---
+
+# Deep Research — phased protocol
+
+Follow the phases IN ORDER. State lives in files, not in your head: re-read `plan.md` at the start of every phase.
+Workdir: `research/<slug>/` (slug = short kebab-case topic). Helper: `npx -y dsh-deep-research` — below written as `dr` (run it from your project dir). If `dr` is unavailable, create the files by hand using the formats below.
+
+## Phase 0 — Scope (always)
+1. Task type (exactly one): **selection** (best X for Y, A vs B) · **improvement** (how to improve this project re Z) · **general**.
+2. Strength — first match wins, default standard:
+   - **quick**: quick, fast, kurz, schnell, briefly, ballpark, "just tell me"
+   - **deep**: thorough, gründlich, in detail, deep dive, comprehensive, umfassend, state of the art
+   - **standard**: everything else
+3. **Goal first.** Before any search, write in `plan.md`: `Real goal:` the outcome the user is after, in one sentence (ask "why do they want this? what will they do with the answer?"). The literal request is only a hint at it.
+4. **Think wider.** Still before searching, write `Angles:` 3–5 ways to reach the real goal, and at least 2 must go beyond the literal request. Prompts: Is there a different kind of solution (not another tool of the same kind)? What would an expert in an adjacent field do? What does the opposite approach look like (build vs buy, remove vs add)? What is the user probably not aware of? What would make the question moot?
+5. Rank the angles by how likely they reach the goal. The literal request always gets coverage; extra angles get 1 sub-question each in Phase 1 (cap 2 extras at standard, 3 at deep, 0 at quick).
+6. Run `dr init <slug>`. Fill the top of `plan.md`: question · type · strength · success criteria (what would a good answer contain?).
+
+| | quick | standard | deep |
+|---|---|---|---|
+| sub-questions | 1–2 | 3–5 | 5–8 |
+| searches (total) | 2–4 | 8–15 | 20–35 |
+| pages fetched | 0–1 | 3–6 | 8–15 |
+| subagents | 0 | 0–1 | 1–2 (hard cap 2) |
+| Verify phase | skip | top 2 claims | top 3 + every number |
+
+## Phase 1 — Plan
+Write sub-questions into `plan.md`, one per line: `Q1 | question | engines | status`. Rules:
+- Cover the ranked angles from Phase 0. Sub-questions must NOT overlap (overlap = duplicate searches).
+- Each is answerable by evidence ("what does X cost?"), not a topic ("pricing").
+- Pick engines per question (see Sources). Mark status `open`.
+- For **improvement** tasks, first read the code: the project's code-search tool or `grep`, then read files. Record `file:line` in `plan.md` under "Current state". No web work before this.
+- Gate: `dr check <slug> plan` passes.
+
+## Phase 2 — Gather (per sub-question)
+**Do not pick a winner yet.** Keep at least 2 rival answers alive per sub-question until Phase 3. Search neutrally ("X vs Y", "best X for Y"), not just for the one that looks best.
+Loop: search → pick 1–3 best results → `web_fetch` → append to `evidence.md` → next. Do NOT write prose yet.
+- Evidence line format (one line each):
+  `E<n> | <Q id> | <tier> | <url> | "<verbatim quote, ≤200 chars>" | <claim in your words>`
+- **tier**: `primary` (official docs, repo, paper, standard, vendor spec) · `secondary` (news, review, blog with its own data) · `opinion` (forum, reddit, HN, social).
+- Only log URLs you actually saw in a search result or fetched. Never invent a URL.
+- The quote must be copied from the page, not paraphrased. No quote = no evidence line.
+- **Stop rule:** a sub-question is `done` after 2 consecutive searches that add no new fact, or when its budget is spent. Set status in `plan.md`.
+- Selection tasks: before recommending a tool, open its repo/README; note version + last activity as evidence lines.
+- Gate: `dr check <slug> evidence`.
+
+### Subagents (standard: ≤1, deep: ≤2; never more)
+Use one for ONE deep-dive sub-question that needs many pages. You keep planning, verification and the report.
+Dispatch prompt must contain, in this order:
+1. Objective (the single sub-question, copied from `plan.md`).
+2. Engines + exact first queries.
+3. Budget (e.g. 8 searches, 5 fetches) and stop rule.
+4. "Use `web_search` and `web_fetch` only. No curl, no further delegation."
+5. Output: write evidence lines (format above) to `research/<slug>/evidence-<Qid>.md`; reply with ≤5 lines + that path. Do not return page text.
+Then merge: append the subagent's file to `evidence.md`, renumbering E-ids.
+
+## Phase 3 — Challenge (adversarial, mandatory at standard and deep)
+Now commit to a leading answer per sub-question, then try to break it. This phase is a debate, not a re-check.
+1. Write in `challenge.md`, one line per leading claim: `C<n> | claim | strongest counter-argument | evidence ids | outcome`.
+2. Steelman the opposite: what would a smart critic say? Then SEARCH for it with queries built to find dissent: `<X> problems`, `<X> criticism`, `why not <X>`, `<X> failed`, `<X> vs <runner-up>`, `<X> alternative better`, `<X> limitations`. For science add `!pubmed`/`!arxiv <X> no effect|replication|contradict`.
+3. Log what you find in `evidence.md` with Q id ending `-con` (e.g. `Q2-con`). Opposing evidence counts the same as supporting evidence: quote it verbatim.
+4. Outcome per claim: `holds` (counter-case answered, say how) · `weakened` (keep, with the caveat) · `refuted` (drop or flip the answer; revisit the runner-up).
+5. If the runner-up now looks better, switch and challenge the NEW leader once too.
+6. Also ask: which angle did I never search? Do one search on it.
+Gate: `dr check <slug> challenge`. quick: skip. standard: top 2 claims. deep: every load-bearing claim.
+
+## Phase 4 — Verify
+Pick the claims the answer depends on most (including ones from `challenge.md`) (count per table). For each, re-open the ORIGINAL source (not the same snippet) and add a line to `verify.md`:
+`E<n> | confirmed | single-source | contradicted | unresolved | note`
+- Any number, date, version, or price: verify it.
+- `contradicted` → find a third source or drop the claim.
+- Conflicting sources: report both, do not average.
+
+## Phase 5 — Synthesize
+Write `report.md` using ONLY `evidence.md` lines (do not re-read raw pages). Every factual sentence ends with `[n]`; `[n]` maps to the Sources list. Claims from your own knowledge are labelled "(model knowledge)" and get no number. Format by type:
+
+**selection:** line 1 `Recommendation: X — why`. Then a table: candidate | what it does | fit for criteria | status (version, last activity) | verdict. Then 2–4 lines of reasoning. One pick, no hedging.
+**improvement:** `Current state` (file:line) · ranked improvements, each: what / why / today `path:line` / change / effort S(<30min) M(half day) L(days) / sources. Every item ties to a `file:line` you read.
+**general:** `Answer` (2–5 lines) · Findings (bullets with [n]) · Gaps.
+
+Always end with:
+- `Strongest counter-argument:` the best case against your answer from `challenge.md`, and whether it held. Never omit it (quick: one line of model-knowledge doubt).
+- `Beyond the question:` 1–3 findings from the extra angles the user did not ask for (omit only if none held up).
+- `Confidence:` per key claim — high (≥2 sources incl. a primary, verified) · medium (1 primary or 2 secondary) · low (opinion or single secondary).
+- `Gaps / unverified:` what you could not confirm.
+- `Sources:` `[n] <url>` — one per line, only URLs present in `evidence.md`.
+
+## Phase 6 — Check
+Run `dr check <slug> report`. It fails if: a `[n]` has no source line · a source URL is not in `evidence.md` · a source is never cited · Sources/Confidence/Gaps sections missing. Fix and re-run until it passes (standard/deep: also `dr check <slug> challenge`). Optional: `dr check <slug> report --live` also tests that each URL resolves.
+Then one last pass: does the answer actually answer the question in `plan.md`? Are criteria covered? Done.
+
+## Sources — pick engines by question
+SearXNG bang prefixes go at the start of the query. Verified working: `!arxiv`, `!pubmed`, `!openalex`, `!crossref`, `!hackernews`, `!github`. Reddit: use `site:reddit.com <topic>`, then fetch the thread through the Redlib mirror (swap `www.reddit.com` for a public Redlib instance host, list at github.com/redlib-org/redlib; instances come and go), cite the reddit.com URL.
+- Science / medicine / "is it true": `!arxiv`, `!pubmed`, `!openalex`, `!crossref`. Prefer reviews and meta-analyses; note preprint vs peer-reviewed.
+- Tools / libraries / code: `!github` (README, releases, last commit), official docs, then package registries.
+- Real-world experience, pitfalls: reddit, `!hackernews` — tier `opinion`, never the only support for a claim.
+- Facts / definitions: official site or Wikipedia as a lead, then the primary source it cites.
+- Prices, versions, dates: official page only.
+
+## Hard rules
+1. `web_search` to search, `web_fetch` to read. `curl` only for Cloudflare-blocked pages.
+2. Never cite a URL you did not see. Never cite a page you did not open unless a snippet states the claim verbatim.
+3. No claim in `report.md` without an `evidence.md` line behind it.
+3b. Never search only to prove your favourite. Confirmation-only research is a failed run.
+4. Respect the strength budget. Quick means quick.
+5. Subagents gather and extract. They never plan, select or write the report.

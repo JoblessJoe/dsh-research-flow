@@ -1,0 +1,39 @@
+{
+  "name": "dsh-deep-research",
+  "version": "0.1.0",
+  "description": "DSH skill: phased deep-research protocol (scope, plan, gather, verify, synthesize, check) with a citation-registry checker",
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "dsh-skill",
+    "skill",
+    "deep-research",
+    "research",
+    "agent",
+    "citations"
+  ],
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "dsh-deep-research": "scripts/dr.mjs"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "files": [
+    "skill/SKILL.md",
+    "scripts/dr.mjs"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "author": "JoblessJoe",
+  "homepage": "https://github.com/JoblessJoe/dsh-deep-research#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JoblessJoe/dsh-deep-research.git"
+  },
+  "bugs": {
+    "url": "https://github.com/JoblessJoe/dsh-deep-research/issues"
+  }
+}
