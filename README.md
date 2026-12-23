@@ -1,5 +1,12 @@
 # dsh-research-flow
 
+<p align="center">
+  <a href="https://www.npmjs.com/package/dsh-research-flow"><img src="https://img.shields.io/npm/v/dsh-research-flow?color=4d6bfe&label=npm" alt="npm version"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/JoblessJoe/dsh-research-flow?color=4d6bfe" alt="MIT license"></a>
+  <a href="https://joblessjoe.com/dsh-research-flow"><img src="https://img.shields.io/badge/website-joblessjoe.com-4d6bfe" alt="project page on joblessjoe.com"></a>
+  <a href="https://github.com/topics/dsh-plugin"><img src="https://img.shields.io/badge/topic-dsh--plugin-0b6bcb" alt="dsh-plugin topic"></a>
+</p>
+
 A phased **deep-research skill** for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) (dsh) agents, plus a tiny checker that rejects reports whose citations aren't backed by real, logged sources.
 
 Small and local models drift on long research tasks: they search for what confirms their first idea, lose their plan, and invent URLs. This skill gives the agent a protocol and keeps its state in files.
