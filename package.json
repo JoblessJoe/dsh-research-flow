@@ -1,16 +1,18 @@
 {
   "name": "dsh-deep-research",
   "version": "0.1.0",
-  "description": "DSH skill: phased deep-research protocol (scope, plan, gather, verify, synthesize, check) with a citation-registry checker",
+  "description": "DSH plugin + skill: phased deep-research protocol with an adversarial challenge step, a citation checker, and auto-detected subagent limits for your hardware",
   "keywords": [
-    "dsh",
-    "deepseek-harness",
-    "dsh-skill",
-    "skill",
-    "deep-research",
-    "research",
     "agent",
-    "citations"
+    "agent-tool",
+    "citations",
+    "deep-research",
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "dsh-skill",
+    "research",
+    "skill"
   ],
   "type": "module",
   "license": "MIT",
@@ -21,6 +23,8 @@
     "test": "node --test test/*.test.js"
   },
   "files": [
+    "lib",
+    "cordis.patch.yml",
     "skill/SKILL.md",
     "scripts/dr.mjs"
   ],
@@ -35,5 +39,21 @@
   },
   "bugs": {
     "url": "https://github.com/JoblessJoe/dsh-deep-research/issues"
+  },
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "compatibility": {
+      "dsh": ">=0.2.0-rc.2"
+    }
+  },
+  "peerDependencies": {
+    "@deepseek-ai/schemastery": "*"
   }
 }

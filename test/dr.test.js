@@ -29,3 +29,36 @@ test('challenge needs counter evidence and valid outcome', () => {
   assert.match(checkChallenge('C1 | claim | critic says no | E3 | maybe', evc).join(), /outcome/);
   assert.match(checkChallenge('C1 | claim | critic | E1 | holds', ev).join(), /no opposing evidence/);
 });
+
+import { estimateSlots, recommend, effective, limitsText, probe } from '../lib/limits.js';
+
+test('estimateSlots: parallel vs queued vs in between', () => {
+  assert.equal(estimateSlots(1000, 1100), 4); // 4 at once ~ as fast as 1
+  assert.equal(estimateSlots(1000, 4000), 1); // fully queued
+  assert.equal(estimateSlots(1000, 2000), 2);
+  assert.equal(estimateSlots(0, 0), 1);
+});
+test('recommend keeps one slot for the lead agent', () => {
+  assert.deepEqual(recommend(1), { subagents: 0, parallel: false });
+  assert.deepEqual(recommend(2), { subagents: 1, parallel: false });
+  assert.deepEqual(recommend(4), { subagents: 3, parallel: true });
+});
+test('effective: settings win, unmeasured = 0', () => {
+  const auto = { maxSubagents: 0, parallel: 'auto' };
+  assert.equal(effective(auto, undefined).subagents, 0);
+  assert.deepEqual(effective(auto, { slots: 4 }), { subagents: 3, parallel: true, source: 'detected' });
+  assert.equal(effective({ maxSubagents: 2, parallel: 'off' }, { slots: 4 }).parallel, false);
+  assert.equal(effective({ maxSubagents: 1, parallel: 'on' }, undefined).parallel, false); // 1 subagent cannot run "in parallel"
+  assert.match(limitsText(effective(auto, undefined)), /subagents: 0/);
+});
+test('probe measures a mock server with 2 slots', async () => {
+  let clock = 0, busy = 0; const queue = [];
+  // virtual-time server: each request takes 100ms of service, 2 at a time
+  const run = () => new Promise((res) => { queue.push(res); });
+  const now = () => clock;
+  // drive: resolve requests in waves of 2, advancing the clock 100 per wave
+  const pump = setInterval(() => { if (!queue.length) return; for (const r of queue.splice(0, 2)) r(); clock += 100; busy++; }, 0);
+  const r = await probe(run, 4, now);
+  clearInterval(pump);
+  assert.equal(r.slots, 2);
+});

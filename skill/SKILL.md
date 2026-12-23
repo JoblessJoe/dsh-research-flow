@@ -14,17 +14,18 @@ Workdir: `research/<slug>/` (slug = short kebab-case topic). Helper: `npx -y dsh
    - **quick**: quick, fast, kurz, schnell, briefly, ballpark, "just tell me"
    - **deep**: thorough, gründlich, in detail, deep dive, comprehensive, umfassend, state of the art
    - **standard**: everything else
-3. **Goal first.** Before any search, write in `plan.md`: `Real goal:` the outcome the user is after, in one sentence (ask "why do they want this? what will they do with the answer?"). The literal request is only a hint at it.
-4. **Think wider.** Still before searching, write `Angles:` 3–5 ways to reach the real goal, and at least 2 must go beyond the literal request. Prompts: Is there a different kind of solution (not another tool of the same kind)? What would an expert in an adjacent field do? What does the opposite approach look like (build vs buy, remove vs add)? What is the user probably not aware of? What would make the question moot?
-5. Rank the angles by how likely they reach the goal. The literal request always gets coverage; extra angles get 1 sub-question each in Phase 1 (cap 2 extras at standard, 3 at deep, 0 at quick).
-6. Run `dr init <slug>`. Fill the top of `plan.md`: question · type · strength · success criteria (what would a good answer contain?).
+3. **Limits.** If you have a `research_limits` tool, call it once. It returns how many subagents you may use (N) and whether they may run at the same time. No such tool: N = 0. Below, "subagents" in the budget table means "up to N"; if N is lower than the table, N wins. If N = 0 or a subagent call fails, do the deep dives yourself, one sub-question at a time, and write the same evidence files.
+4. **Goal first.** Before any search, write in `plan.md`: `Real goal:` the outcome the user is after, in one sentence (ask "why do they want this? what will they do with the answer?"). The literal request is only a hint at it.
+5. **Think wider.** Still before searching, write `Angles:` 3–5 ways to reach the real goal, and at least 2 must go beyond the literal request. Prompts: Is there a different kind of solution (not another tool of the same kind)? What would an expert in an adjacent field do? What does the opposite approach look like (build vs buy, remove vs add)? What is the user probably not aware of? What would make the question moot?
+6. Rank the angles by how likely they reach the goal. The literal request always gets coverage; extra angles get 1 sub-question each in Phase 1 (cap 2 extras at standard, 3 at deep, 0 at quick).
+7. Run `dr init <slug>`. Fill the top of `plan.md`: question · type · strength · success criteria (what would a good answer contain?).
 
 | | quick | standard | deep |
 |---|---|---|---|
 | sub-questions | 1–2 | 3–5 | 5–8 |
 | searches (total) | 2–4 | 8–15 | 20–35 |
 | pages fetched | 0–1 | 3–6 | 8–15 |
-| subagents | 0 | 0–1 | 1–2 (hard cap 2) |
+| subagents | 0 | 0–1 | up to 2 |
 | Verify phase | skip | top 2 claims | top 3 + every number |
 
 ## Phase 1 — Plan
@@ -47,8 +48,8 @@ Loop: search → pick 1–3 best results → `web_fetch` → append to `evidence
 - Selection tasks: before recommending a tool, open its repo/README; note version + last activity as evidence lines.
 - Gate: `dr check <slug> evidence`.
 
-### Subagents (standard: ≤1, deep: ≤2; never more)
-Use one for ONE deep-dive sub-question that needs many pages. You keep planning, verification and the report.
+### Subagents (budget table, capped by N from `research_limits`)
+If `parallel` is false, start the next one only after the previous one has finished. Use one for ONE deep-dive sub-question that needs many pages. You keep planning, verification and the report.
 Dispatch prompt must contain, in this order:
 1. Objective (the single sub-question, copied from `plan.md`).
 2. Engines + exact first queries.

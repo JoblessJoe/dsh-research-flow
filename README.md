@@ -5,10 +5,11 @@ A phased **deep-research skill** for [DeepSeek Harness](https://github.com/deeps
 Small and local models drift on long research tasks: they search for what confirms their first idea, lose their plan, and invent URLs. This skill gives the agent a protocol and keeps its state in files.
 
 ```bash
-npx -y dsh-deep-research install
+npx @deepseek-ai/dsh plugin --profile web add dsh-deep-research   # optional: subagent limits for your hardware
+npx -y dsh-deep-research install                                   # the skill
 ```
 
-That copies the skill to `~/.dsh/skills/deep-research/` (an existing one is backed up). dsh hot-reloads skills, so no restart is needed. Set `DSH_SKILLS_DIR` to install somewhere else.
+`install` copies the skill to `~/.dsh/skills/deep-research/` (an existing one is backed up). dsh hot-reloads skills, so no restart is needed. Set `DSH_SKILLS_DIR` to install somewhere else.
 
 ## Use it
 
@@ -36,6 +37,15 @@ Budgets by strength:
 | Challenge | skipped | top 2 claims | every key claim |
 
 Subagents are used to dig into **one** sub-question each and write their own evidence file. Planning, challenge, verification and the report stay with the lead agent.
+
+## Subagent limits for your hardware
+
+Some setups run one request at a time, others dozens. With the plugin installed, the agent calls a `research_limits` tool and gets the number of subagents it may use and whether they may run in parallel.
+
+- **Auto-detected:** a little after first start the plugin sends tiny requests to your selected model: one alone, then four at once. Four taking about as long as one means a parallel server; four taking four times as long means a queue. It keeps one slot for the lead agent, so a server with 4 slots gets 3 subagents.
+- **Settings:** Plugins → dsh-deep-research. *Max subagents* (0 = use the detection) and *Parallel* (auto, on, off). Your values always win.
+- **Re-detect** after changing the model or server: `POST /api/dsh-deep-research?do=detect` (a button is planned).
+- **Without the plugin:** the skill assumes 0 subagents and does every deep dive itself, one after another. The protocol is the same.
 
 ## Sources by question
 
