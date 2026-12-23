@@ -87,3 +87,8 @@ test('checker: lenient outcome text, strict citations', () => {
   assert.deepEqual(checkChallenge('C1 | claim | critic | E3 | Outcome: holds - answered', evc), []);
   assert.match(checkReport(good.replace('[2].', '[2+HN].'), ev).join(), /bad citation/);
 });
+
+import { summarize } from '../scripts/dr.mjs';
+test('summarize splits working and broken engines', () => {
+  assert.deepEqual(summarize([{ engine: 'a', n: 3 }, { engine: 'b', n: 0 }]), { working: ['a'], broken: ['b'] });
+});

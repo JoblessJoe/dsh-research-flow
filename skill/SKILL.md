@@ -99,6 +99,7 @@ Run `dr check <slug> report`. It fails if: a `[n]` has no source line · a sourc
 Then one last pass: does the answer actually answer the question in `plan.md`? Are criteria covered? Done.
 
 ## Sources — pick engines by question
+Run `dr engines` once per research task: it lists the engines that work on this setup (from `dr doctor`). Use only those. If it says unknown, run `dr doctor` (about 1 minute) first. Skip any engine below that is not in the list.
 With `dr search` pass `--engines`, e.g. `dr search "qdrant problems" --engines hackernews`; with a `web_search` tool put a bang prefix at the start of the query, e.g. `!arxiv ...`. Engines that worked in testing: `arxiv`, `pubmed`, `openalex`, `crossref`, `hackernews`, `github`, `reddit`. Reddit: use `site:reddit.com <topic>`, then fetch the thread through the Redlib mirror (swap `www.reddit.com` for a public Redlib instance host, list at github.com/redlib-org/redlib; instances come and go), cite the reddit.com URL.
 - Science / medicine / "is it true": `!arxiv`, `!pubmed`, `!openalex`, `!crossref`. Prefer reviews and meta-analyses; note preprint vs peer-reviewed.
 - Tools / libraries / code: `!github` (README, releases, last commit), official docs, then package registries.

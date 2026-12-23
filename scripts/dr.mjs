@@ -166,6 +166,38 @@ async function search(args) {
   }
 }
 
+const ENGINES = 'arxiv pubmed openalex crossref hackernews github stackoverflow wikipedia reddit bing brave duckduckgo startpage yandex mojeek'.split(' ');
+
+/** Which engines answered: [{ engine, n }] -> { working, broken } */
+export const summarize = (rows) => ({ working: rows.filter((r) => r.n > 0).map((r) => r.engine), broken: rows.filter((r) => !(r.n > 0)).map((r) => r.engine) });
+
+/** Test each engine on the user's SearXNG and remember which ones work. */
+async function doctor() {
+  const url = searxUrl();
+  if (!url) { console.log('no SearXNG address. Set SEARXNG_URL, or run: dsh-deep-research install --searxng http://host:port'); return 1; }
+  const rows = [];
+  for (const engine of ENGINES) {
+    let n = 0;
+    try {
+      const r = await fetch(`${url}/search?format=json&engines=${engine}&q=${encodeURIComponent('open source database')}`, { signal: AbortSignal.timeout(20000) });
+      if (r.ok) n = ((await r.json()).results || []).length;
+    } catch { /* counts as broken */ }
+    rows.push({ engine, n });
+    console.log(`${n > 0 ? 'ok    ' : 'BROKEN'} ${engine}${n > 0 ? ` (${n} results)` : ''}`);
+  }
+  const res = summarize(rows);
+  mkdirSync(dirname(CONF), { recursive: true });
+  writeFileSync(CONF, JSON.stringify({ ...readConf(), workingEngines: res.working, checkedAt: new Date().toISOString() }, null, 2));
+  console.log(`\nworking engines saved: ${res.working.join(', ') || 'none'}`);
+  return res.working.length ? 0 : 1;
+}
+
+async function engines() {
+  const c = readConf();
+  console.log(c.workingEngines ? `${c.workingEngines.join(', ')} (checked ${c.checkedAt})` : 'unknown: run `doctor` once');
+  return 0;
+}
+
 async function fetchPage(args) {
   const url = args.find((a) => /^https?:\/\//.test(a));
   const mi = args.indexOf('--max');
@@ -201,6 +233,8 @@ function install(args = []) {
 
 async function main([cmd, slug, phase, ...flags]) {
   if (cmd === 'install') return install([slug, phase, ...flags].filter(Boolean));
+  if (cmd === 'doctor') return doctor();
+  if (cmd === 'engines') return engines();
   if (cmd === 'search') return search([slug, phase, ...flags].filter(Boolean));
   if (cmd === 'fetch') return fetchPage([slug, phase, ...flags].filter(Boolean));
   if (cmd === 'find') {
@@ -208,7 +242,7 @@ async function main([cmd, slug, phase, ...flags]) {
     console.log(hits.length ? hits.map((h) => `${h.slug} | ${h.done ? 'report' : 'unfinished'} | ${h.ageDays}d old | ${h.hits} matching words | ${h.question}`).join('\n') : 'none');
     return 0;
   }
-  if (!cmd || !slug) { console.log('usage: dsh-deep-research install [--searxng URL] | search <query> [--engines a,b] | fetch <url> | find <keywords> | init <slug> | dr check <slug> <plan|evidence|challenge|report> [--live]'); return 2; }
+  if (!cmd || !slug) { console.log('usage: dsh-deep-research install [--searxng URL] | doctor | engines | search <query> [--engines a,b] | fetch <url> | find <keywords> | init <slug> | dr check <slug> <plan|evidence|challenge|report> [--live]'); return 2; }
   const dir = join('research', slug);
   if (cmd === 'init') {
     mkdirSync(dir, { recursive: true });
