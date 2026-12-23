@@ -147,3 +147,15 @@ test('syncSkill installs, updates on a new version, keeps user edits, backs up f
   assert.equal(syncSkill(src, other, '1.1.0'), 'updated'); // no marker: backed up, not lost
   assert.ok(readdirSync(j(other, 'deep-research')).some((f) => f.includes('.bak-')));
 });
+
+test('CLI runs when started through a symlink (npx .bin)', async () => {
+  const { symlinkSync, mkdtempSync } = await import('node:fs');
+  const { execFileSync } = await import('node:child_process');
+  const { tmpdir } = await import('node:os');
+  const { join, resolve } = await import('node:path');
+  const dir = mkdtempSync(join(tmpdir(), 'drlink-'));
+  const link = join(dir, 'dsh-research-flow');
+  symlinkSync(resolve('scripts/dr.mjs'), link);
+  const out = execFileSync('node', [link, 'engines'], { encoding: 'utf8' });
+  assert.ok(out.trim().length > 0);
+});

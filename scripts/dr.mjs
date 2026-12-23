@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // dsh-research-flow CLI, the helper of the deep-research skill:
 //   install [--searxng URL] | doctor | engines | search <q> [--engines a,b] | fetch <url> | find <keywords> | init <slug> | check <slug> <plan|evidence|challenge|report> [--live]
-import { mkdirSync, existsSync, readFileSync, writeFileSync, copyFileSync, renameSync, readdirSync, statSync } from 'node:fs';
+import { mkdirSync, existsSync, readFileSync, writeFileSync, copyFileSync, renameSync, readdirSync, statSync, realpathSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -297,4 +297,5 @@ async function main([cmd, slug, phase, ...flags]) {
   return errs.length ? 1 : 0;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) process.exitCode = await main(process.argv.slice(2));
+// realpath: npx/.bin runs this through a symlink
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = await main(process.argv.slice(2));
