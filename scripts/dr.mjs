@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// dr — tiny helper for the deep-research skill: `dr init <slug>` and `dr check <slug> <plan|evidence|challenge|report> [--live]`
+// dsh-deep-research CLI, the helper of the deep-research skill:
+//   install [--searxng URL] | doctor | engines | search <q> [--engines a,b] | fetch <url> | find <keywords> | init <slug> | check <slug> <plan|evidence|challenge|report> [--live]
 import { mkdirSync, existsSync, readFileSync, writeFileSync, copyFileSync, renameSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { homedir } from 'node:os';
@@ -82,11 +83,22 @@ export function checkReport(report, evidenceText) {
   return errs;
 }
 
+/** Refuse loopback / private-network targets (a prompt-injected page must not steer the agent into the user's LAN). Hostname check only: no DNS lookup. */
+export function isPrivateHost(urlStr) {
+  let h;
+  try { h = new URL(urlStr).hostname.toLowerCase(); } catch { return true; }
+  h = h.replace(/^\[|\]$/g, '');
+  return h === 'localhost' || h.endsWith('.local') || h.endsWith('.internal') || h === '::1' || /^f[cd][0-9a-f]{2}:/.test(h) || /^fe80:/.test(h)
+    || /^(127\.|10\.|0\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h);
+}
+
 async function live(report) {
   const errs = [];
   for (const u of new Set(report.match(URL_RE) || [])) {
+    if (isPrivateHost(u)) { errs.push(`${u} -> private address, not checked`); continue; }
     try {
       const r = await fetch(cleanUrl(u), { method: 'GET', redirect: 'follow', signal: AbortSignal.timeout(15000) });
+      r.body?.cancel().catch(() => {});
       if (r.status >= 400 && r.status !== 403 && r.status !== 429) errs.push(`${u} -> HTTP ${r.status}`);
     } catch (e) { errs.push(`${u} -> ${e.message}`); }
   }
@@ -222,11 +234,14 @@ async function fetchPage(args) {
   const mi = args.indexOf('--max');
   const max = mi >= 0 ? Number(args[mi + 1]) || 6000 : 6000;
   if (!url) { console.log('usage: dsh-deep-research fetch <url> [--max 6000]'); return 2; }
+  if (isPrivateHost(url)) { console.log('refused: private or local address'); return 1; }
   try {
     const r = await fetch(url, { redirect: 'follow', signal: AbortSignal.timeout(25000), headers: { 'user-agent': 'Mozilla/5.0 (compatible; dsh-deep-research)' } });
-    const body = await r.text();
     if (r.status >= 400) { console.log(`HTTP ${r.status}`); return 1; }
-    const text = /html/i.test(r.headers.get('content-type') || '') ? htmlToText(body) : body;
+    const type = r.headers.get('content-type') || '';
+    if (type && !/text|html|json|xml/i.test(type)) { console.log(`not a text page (${type.split(';')[0]}); for arXiv use the /abs/ page instead of the PDF`); return 1; }
+    const body = await r.text();
+    const text = /html/i.test(type) ? htmlToText(body) : body;
     if (/just a moment|enable javascript and cookies/i.test(text.slice(0, 400))) { console.log('blocked by a bot check; try another source'); return 1; }
     console.log(text.slice(0, max) + (text.length > max ? `\n... (cut, ${text.length} chars; use --max ${text.length} for all)` : ''));
     return 0;
@@ -244,6 +259,7 @@ function install(args = []) {
   const dir = join(process.env.DSH_SKILLS_DIR || join(homedir(), '.dsh', 'skills'), 'deep-research');
   const dest = join(dir, 'SKILL.md');
   mkdirSync(dir, { recursive: true });
+  if (existsSync(dest) && readFileSync(dest, 'utf8') === readFileSync(src, 'utf8')) { console.log(`already up to date: ${dest}`); return 0; }
   if (existsSync(dest)) { renameSync(dest, `${dest}.bak-${Date.now()}`); console.log('backed up the existing skill'); }
   copyFileSync(src, dest);
   console.log(`installed ${dest}`);
@@ -281,4 +297,4 @@ async function main([cmd, slug, phase, ...flags]) {
   return errs.length ? 1 : 0;
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) process.exit(await main(process.argv.slice(2)));
+if (import.meta.url === `file://${process.argv[1]}`) process.exitCode = await main(process.argv.slice(2));
