@@ -46,9 +46,9 @@ At the start, the agent runs `find <keywords>` over your `research/` folders and
 
 Some setups run one request at a time, others dozens. With the plugin installed, the agent calls a `research_limits` tool and gets the number of subagents it may use and whether they may run in parallel.
 
-- **Auto-detected:** a little after first start the plugin sends tiny requests to your selected model: one alone, then four at once. Four taking about as long as one means a parallel server; four taking four times as long means a queue. It keeps one slot for the lead agent, so a server with 4 slots gets 3 subagents.
-- **Settings:** Plugins → dsh-deep-research. *Max subagents* (0 = use the detection) and *Parallel* (auto, on, off). Your values always win.
-- **Re-detect** after changing the model or server: `POST /api/dsh-deep-research?do=detect` (a button is planned).
+- **Automatic, once per model:** the first time a research task asks for its limits with a model, the plugin measures that model: it sends tiny requests, one alone and then four at once, in three rounds, and takes the median. Four taking about as long as one means a parallel server; four taking four times as long means a queue. That is about 15 small requests and can take up to a minute; the agent tells you in one line ("Calibrated how many subagents this hardware handles...") and the result is saved per model in `~/.dsh/deep-research/state.json`, re-measured after 30 days. A server with 4 slots gets 3 subagents, because the lead agent needs one slot.
+- **Settings:** Plugins → dsh-deep-research. *Subagents*: `auto` (default) or a number from 0 to 16 (0 = never use subagents). *Parallel*: auto, on or off. *Notify*: show the calibration line in chat. Your values always win over the measurement.
+- **Re-measure** after changing the server or its settings: `POST /api/dsh-deep-research?do=detect` (a button is planned).
 - **Without the plugin:** the skill assumes 0 subagents and does every deep dive itself, one after another. The protocol is the same.
 
 ## Sources by question

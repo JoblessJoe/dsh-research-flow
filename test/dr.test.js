@@ -44,11 +44,11 @@ test('recommend keeps one slot for the lead agent', () => {
   assert.deepEqual(recommend(4), { subagents: 3, parallel: true });
 });
 test('effective: settings win, unmeasured = 0', () => {
-  const auto = { maxSubagents: 0, parallel: 'auto' };
+  const auto = { subagents: 'auto', parallel: 'auto' };
   assert.equal(effective(auto, undefined).subagents, 0);
   assert.deepEqual(effective(auto, { slots: 4 }), { subagents: 3, parallel: true, source: 'detected' });
-  assert.equal(effective({ maxSubagents: 2, parallel: 'off' }, { slots: 4 }).parallel, false);
-  assert.equal(effective({ maxSubagents: 1, parallel: 'on' }, undefined).parallel, false); // 1 subagent cannot run "in parallel"
+  assert.equal(effective({ subagents: 2, parallel: 'off' }, { slots: 4 }).parallel, false);
+  assert.equal(effective({ subagents: 1, parallel: 'on' }, undefined).parallel, false); // 1 subagent cannot run "in parallel"
   assert.match(limitsText(effective(auto, undefined)), /subagents: 0/);
 });
 test('probe measures a mock server with 2 slots', async () => {
@@ -118,4 +118,14 @@ import { isPrivateHost } from '../scripts/dr.mjs';
 test('isPrivateHost blocks local targets only', () => {
   for (const u of ['http://localhost:8080/x', 'http://127.0.0.1/', 'http://192.168.2.5/', 'http://172.20.1.1/', 'http://169.254.169.254/', 'http://[::1]/', 'http://nas.local/', 'not a url']) assert.equal(isPrivateHost(u), true, u);
   for (const u of ['https://github.com/x', 'http://172.15.0.1/', 'https://arxiv.org/abs/1']) assert.equal(isPrivateHost(u), false, u);
+});
+
+test('probe: one cold round does not decide (median of 3)', async () => {
+  // virtual time; request k costs 100ms and the server runs 1 at a time, except round 1 whose single request is cold (slow)
+  let clock = 0, calls = 0; const queue = [];
+  const run = () => new Promise((res) => { queue.push(res); });
+  const pump = setInterval(() => { for (const r of queue.splice(0, 1)) { calls++; clock += calls === 5 ? 900 : 100; r(); } }, 0);
+  const r = await probe(run, 4, () => clock);
+  clearInterval(pump);
+  assert.equal(r.slots, 1);
 });
