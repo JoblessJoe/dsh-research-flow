@@ -204,7 +204,7 @@ async function search(args) {
   }
 }
 
-const ENGINES = 'arxiv pubmed openalex crossref hackernews github stackoverflow wikipedia reddit bing brave duckduckgo startpage yandex mojeek'.split(' ');
+const ENGINES = 'arxiv pubmed openalex crossref hackernews github stackoverflow wikipedia bing brave duckduckgo startpage yandex mojeek'.split(' ');
 
 /** Which engines answered: [{ engine, n }] -> { working, broken } */
 export const summarize = (rows) => ({ working: rows.filter((r) => r.n > 0).map((r) => r.engine), broken: rows.filter((r) => !(r.n > 0)).map((r) => r.engine) });

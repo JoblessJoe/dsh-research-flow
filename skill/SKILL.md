@@ -46,7 +46,7 @@ Write sub-questions into `plan.md`, one per line: `Q1 | question | engines | sta
 Loop: search → pick 1–3 best results → fetch the page (see Hard rule 1) → append to `evidence.md` → next. Do NOT write prose yet.
 - Evidence line format (one line each):
   `E<n> | <Q id> | <tier> | <url> | "<verbatim quote, ≤200 chars>" | <claim in your words>`
-- **tier**: `primary` (official docs, repo, paper, standard, vendor spec) · `secondary` (news, review, blog with its own data) · `opinion` (forum, reddit, HN, social).
+- **tier**: `primary` (official docs, repo, paper, standard, vendor spec) · `secondary` (news, review, blog with its own data) · `opinion` (forum, HN, Stack Exchange, social).
 - Only log URLs you actually saw in a search result or fetched. Never invent a URL.
 - The quote must be copied from the page, not paraphrased. No quote = no evidence line.
 - **Stop rule:** a sub-question is `done` after 2 consecutive searches that add no new fact, or when its budget is spent. Set status in `plan.md`.
@@ -71,9 +71,9 @@ Now commit to a leading answer per sub-question, then try to BREAK it. You are t
 3. **Search for dissent with at least 3 different queries per claim** (log each result you use as evidence with Q id ending `-con`, e.g. `Q2-con`, quote verbatim):
    - failure and regret: `<X> problems`, `<X> issues in production`, `migrated away from <X>`, `<X> regret`, `leaving <X>`, `<X> limitations at <scale>`
    - the rival's champion: `why <runner-up> over <X>`, `<X> vs <runner-up>` (read what the runner-up's fans say)
-   - lived experience: the same queries on `reddit` and `hackernews` (opinion tier is fine for dissent, but it cannot be the only support for refuting a claim)
+   - lived experience: the same queries on `hackernews` and `stackexchange` (opinion tier is fine for dissent, but it cannot be the only support for refuting a claim)
    - science questions: `!pubmed`/`!arxiv <X> no effect`, `replication`, `contradict`, `retraction`
-   If a search returns the same top URL or off-topic results twice, change the engine (`--engines hackernews`, `reddit`, `github`) or rephrase; do not repeat it. Single words like "why" get hijacked: use a full phrase.
+   If a search returns the same top URL or off-topic results twice, change the engine (`--engines hackernews`, `github`) or rephrase; do not repeat it. Single words like "why" get hijacked: use a full phrase.
 4. **Independence:** opposing evidence must come from other sites than the supporting evidence. A vendor rebutting its own critics is not a rebuttal. Use at least 3 different sites across the whole phase.
 5. **Count:** each C line must cite at least 1 opposing (`-con`) E-id at standard, at least 2 at deep. A claim that `holds` or is `weakened` must ALSO cite the evidence that answers the counter-argument (a non-`-con` E-id): say in the line how it answers it.
 6. Outcome: `holds` (counter-case answered) · `weakened` (keep with a caveat) · `refuted` (drop or flip; revisit the runner-up). If the runner-up now looks better, switch and challenge the NEW leader once too.
@@ -110,10 +110,10 @@ Then one last pass: does the answer actually answer the question in `plan.md`? A
 
 ## Sources — pick engines by question
 Run `dr engines` once per research task: it lists the engines that work on this setup (from `dr doctor`). Use only those. If it says unknown, run `dr doctor` (about 1 minute) first. Skip any engine below that is not in the list.
-With `dr search` pass `--engines`, e.g. `dr search "qdrant problems" --engines hackernews`; with a `web_search` tool put a bang prefix at the start of the query, e.g. `!arxiv ...`. Engines that worked in testing: `arxiv`, `pubmed`, `openalex`, `crossref`, `hackernews`, `github`, `reddit`. Reddit: use `site:reddit.com <topic>`, then fetch the thread through the Redlib mirror (swap `www.reddit.com` for a public Redlib instance host, list at github.com/redlib-org/redlib; instances come and go), cite the reddit.com URL.
+With `dr search` pass `--engines`, e.g. `dr search "qdrant problems" --engines hackernews`; with a `web_search` tool put a bang prefix at the start of the query, e.g. `!arxiv ...`. Engines that worked in testing: `arxiv`, `pubmed`, `openalex`, `crossref`, `hackernews`, `github`. Reddit is NOT reachable (bot walls block search, fetch and public Redlib mirrors): do not search it. If the host has Tavily behind SearXNG, `!tv <query>` gives better web results than the default engines.
 - Science / medicine / "is it true": `!arxiv`, `!pubmed`, `!openalex`, `!crossref`. Prefer reviews and meta-analyses; note preprint vs peer-reviewed.
 - Tools / libraries / code: `!github` (README, releases, last commit), official docs, then package registries.
-- Real-world experience, pitfalls: reddit, `!hackernews` — tier `opinion`, never the only support for a claim.
+- Real-world experience, pitfalls: `!hackernews`, Stack Exchange — tier `opinion`, never the only support for a claim.
 - Facts / definitions: official site or Wikipedia as a lead, then the primary source it cites.
 - Prices, versions, dates: official page only.
 

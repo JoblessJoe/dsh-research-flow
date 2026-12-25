@@ -30,7 +30,7 @@ Ask in chat: *"research the best X for Y"*, *"compare A and B"*, *"how can this 
 | **0 Scope** | Pick the type (selection, improvement, general) and strength. Write down the **real goal** behind the request and 3 to 5 **angles**, at least 2 beyond what was literally asked. |
 | **1 Plan** | Non-overlapping sub-questions, each with the search engines to use, in `plan.md`. |
 | **2 Gather** | Search, fetch, and log one line per source: tier (primary, secondary, opinion), URL, verbatim quote, claim. Keeps rival answers alive; no early winner. |
-| **3 Challenge** | Pre-mortem, then commit to a leading answer and try to break it: at least 3 dissent queries per claim (failure reports, the rival's fans, Reddit and HN), from independent sites. Each claim ends as `holds`, `weakened` or `refuted`, and the checker demands opposing evidence for every one. |
+| **3 Challenge** | Pre-mortem, then commit to a leading answer and try to break it: at least 3 dissent queries per claim (failure reports, the rival's fans, HN and Stack Exchange), from independent sites. Each claim ends as `holds`, `weakened` or `refuted`, and the checker demands opposing evidence for every one. |
 | **4 Verify** | Re-open the original source for the claims the answer depends on. |
 | **5 Synthesize** | Write the report from the evidence file only. Every claim carries `[n]`, plus confidence, the strongest counter-argument, and gaps. |
 | **6 Check** | `check` fails on any citation without a logged URL. |
@@ -61,7 +61,7 @@ Some setups run one request at a time, others dozens. With the plugin installed,
 
 ## Sources by question
 
-The skill tells the agent which engine fits: arXiv, PubMed, OpenAlex and Crossref for science; GitHub and official docs for tools; Reddit and Hacker News for real-world experience (always graded as opinion). Engine prefixes like `!arxiv` and `!pubmed` need a SearXNG-backed `web_search`; with other providers the agent falls back to plain queries.
+The skill tells the agent which engine fits: arXiv, PubMed, OpenAlex and Crossref for science; GitHub and official docs for tools; Hacker News and Stack Exchange for real-world experience (always graded as opinion). Engine prefixes like `!arxiv` and `!pubmed` need a SearXNG-backed `web_search`; with other providers the agent falls back to plain queries.
 
 ## The checker
 
