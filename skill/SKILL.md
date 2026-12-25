@@ -37,7 +37,7 @@ Workdir: `research/<slug>/` (slug = short kebab-case topic). Helper: `npx -y dsh
 Write sub-questions into `plan.md`, one per line: `Q1 | question | engines | status`. Rules:
 - Cover the ranked angles from Phase 0. Sub-questions must NOT overlap (overlap = duplicate searches).
 - Each is answerable by evidence ("what does X cost?"), not a topic ("pricing").
-- Pick engines per question (see Sources). Mark status `open`.
+- Pick the source type per question (see Sources). Mark status `open`.
 - For **improvement** tasks, first read the code: the project's code-search tool or `grep`, then read files. Record `file:line` in `plan.md` under "Current state". No web work before this.
 - Gate: `dr check <slug> plan` passes.
 
@@ -73,7 +73,7 @@ Now commit to a leading answer per sub-question, then try to BREAK it. You are t
    - the rival's champion: `why <runner-up> over <X>`, `<X> vs <runner-up>` (read what the runner-up's fans say)
    - lived experience: the same queries on `hackernews` and `stackexchange` (opinion tier is fine for dissent, but it cannot be the only support for refuting a claim)
    - science questions: `!pubmed`/`!arxiv <X> no effect`, `replication`, `contradict`, `retraction`
-   If a search returns the same top URL or off-topic results twice, change the engine (`--engines hackernews`, `github`) or rephrase; do not repeat it. Single words like "why" get hijacked: use a full phrase.
+   If a search returns the same top URL or off-topic results twice, change the source type or engine (e.g. `--engines hackernews` on SearXNG) or rephrase; do not repeat it. Single words like "why" get hijacked: use a full phrase.
 4. **Independence:** opposing evidence must come from other sites than the supporting evidence. A vendor rebutting its own critics is not a rebuttal. Use at least 3 different sites across the whole phase.
 5. **Count:** each C line must cite at least 1 opposing (`-con`) E-id at standard, at least 2 at deep. A claim that `holds` or is `weakened` must ALSO cite the evidence that answers the counter-argument (a non-`-con` E-id): say in the line how it answers it.
 6. Outcome: `holds` (counter-case answered) · `weakened` (keep with a caveat) · `refuted` (drop or flip; revisit the runner-up). If the runner-up now looks better, switch and challenge the NEW leader once too.
@@ -108,17 +108,21 @@ Always end with:
 Run `dr check <slug> report`. It fails if the Case against section is missing, or if: a `[n]` has no source line · a source URL is not in `evidence.md` · a source is never cited · Sources/Confidence/Gaps sections missing. Fix and re-run until it passes (standard/deep: also `dr check <slug> challenge`). Last gate: `dr check <slug> report --live` tests that every source URL still resolves; replace or drop dead ones (HTTP 404/410) and re-run. `--live` skips 403/429 answers and refuses private addresses.
 Then one last pass: does the answer actually answer the question in `plan.md`? Are criteria covered? Done.
 
-## Sources — pick engines by question
-Run `dr engines` once per research task: it lists the engines that work on this setup (from `dr doctor`). Use only those. If it says unknown, run `dr doctor` (about 1 minute) first. Skip any engine below that is not in the list.
-With `dr search` pass `--engines`, e.g. `dr search "qdrant problems" --engines hackernews`; with a `web_search` tool put a bang prefix at the start of the query, e.g. `!arxiv ...`. Engines that worked in testing: `arxiv`, `pubmed`, `openalex`, `crossref`, `hackernews`, `github`. Reddit is NOT reachable (bot walls block search, fetch and public Redlib mirrors): do not search it. If the host has Tavily behind SearXNG, `!tv <query>` gives better web results than the default engines.
-- Science / medicine / "is it true": `!arxiv`, `!pubmed`, `!openalex`, `!crossref`. Prefer reviews and meta-analyses; note preprint vs peer-reviewed.
-- Tools / libraries / code: `!github` (README, releases, last commit), official docs, then package registries.
-- Real-world experience, pitfalls: `!hackernews`, Stack Exchange — tier `opinion`, never the only support for a claim.
+## Sources — pick the source type by question
+This works with whatever `web_search` tool the host has (SearXNG, Tavily, Brave, a vendor API, a router). Find out once what yours supports; do not assume.
+- **Probe once:** read the tool description and the host's instructions (AGENTS.md or similar). Does it accept a bang like `!arxiv`, an engine list, or steering flags (date range, domains, depth)? Use those only if it says so. If not, steer with words instead: a domain in the query (`site:github.com` where supported, or just "github"), quoted phrases, the exact error text.
+- If `dr engines` lists working engines (SearXNG only), use only those. With `dr search` pass `--engines`, e.g. `dr search "qdrant problems" --engines hackernews`; on a SearXNG-backed `web_search` put a bang first, e.g. `!arxiv ...`.
+- **Query craft (any backend):** one question per search, 3-6 plain keywords, distinctive term first, quotes for exact phrases. English usually beats other languages unless the topic is local. Never join several queries with commas. Off-topic results twice in a row: shorten, change the source type, or switch engine/flags; never repeat the same words.
+- If the backend supports date, domain or depth flags, use them: recent changes -> date window; docs/specs -> include the vendor domain; dissent -> exclude the vendor domain; hard or niche question -> the deepest search mode. Mind per-task credit limits the host states.
+- A source that cannot be reached (e.g. forums behind bot walls) is a gap: say so in the report, do not retry it.
+- Science / medicine / "is it true": arXiv, PubMed, OpenAlex, Crossref (bangs or domain words). Prefer reviews and meta-analyses; note preprint vs peer-reviewed.
+- Tools / libraries / code: GitHub (README, releases, last commit), official docs, then package registries.
+- Real-world experience, pitfalls: Hacker News, Stack Exchange, issue trackers, forums that load — tier `opinion`, never the only support for a claim.
 - Facts / definitions: official site or Wikipedia as a lead, then the primary source it cites.
 - Prices, versions, dates: official page only.
 
 ## Hard rules
-1. **Search and read with the first of these you have:** (a) `web_search` / `web_fetch` tools; (b) the helper: `dr search "<query>" [--engines arxiv,pubmed]` and `dr fetch <url> [--max N] [--out file]` (long pages: save with `--out`, then grep or read the file; a WARNING line means a thin or JavaScript-only page: do not cite it) (SearXNG-backed, no shell quoting problems). Raw `curl` only if both fail.
+1. **Search and read with the first of these you have:** (a) `web_search` / `web_fetch` tools; (b) the helper: `dr search "<query>" [--engines arxiv,pubmed]` and `dr fetch <url> [--max N] [--out file]` (long pages: save with `--out`, then grep or read the file; a WARNING line means a thin or JavaScript-only page: do not cite it) (needs a SearXNG address; no shell quoting problems). Raw `curl` only if both fail.
 2. Never cite a URL you did not see. Never cite a page you did not open unless a snippet states the claim verbatim.
 3. No claim in `report.md` without an `evidence.md` line behind it.
 3b. Never search only to prove your favourite. Confirmation-only research is a failed run.

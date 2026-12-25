@@ -186,7 +186,7 @@ export function htmlToText(html) {
 
 async function search(args) {
   const url = searxUrl();
-  if (!url) { console.log('no SearXNG address. Set SEARXNG_URL, or run: dsh-research-flow install --searxng http://host:port'); return 1; }
+  if (!url) { console.log('no SearXNG address. `search`/`doctor`/`engines` only work with SearXNG: set SEARXNG_URL, or run dsh-research-flow install --searxng http://host:port. With any other search backend, use the web_search tool of the host instead'); return 1; }
   const eng = args.indexOf('--engines');
   const engines = eng >= 0 ? args.splice(eng, 2)[1] : '';
   const q = args.join(' ').trim();
@@ -212,7 +212,7 @@ export const summarize = (rows) => ({ working: rows.filter((r) => r.n > 0).map((
 /** Test each engine on the user's SearXNG and remember which ones work. */
 async function doctor() {
   const url = searxUrl();
-  if (!url) { console.log('no SearXNG address. Set SEARXNG_URL, or run: dsh-research-flow install --searxng http://host:port'); return 1; }
+  if (!url) { console.log('no SearXNG address. `search`/`doctor`/`engines` only work with SearXNG: set SEARXNG_URL, or run dsh-research-flow install --searxng http://host:port. With any other search backend, use the web_search tool of the host instead'); return 1; }
   const rows = [];
   for (const engine of ENGINES) {
     let n = 0;

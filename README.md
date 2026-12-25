@@ -86,3 +86,6 @@ npm test
 ## License
 
 MIT
+
+## Search backends
+The research protocol works with any `web_search`/`web_fetch` tool the host provides. The skill tells the agent to probe once what the tool supports (bangs, engine lists, date/domain/depth flags) and to fall back to plain query craft otherwise. Only the optional `dr search`/`dr doctor`/`dr engines` helpers need a SearXNG address.
